@@ -11,8 +11,8 @@ android {
         applicationId = "de.glas.launcher"
         minSdk = 25
         targetSdk = 35
-        versionCode = 62
-        versionName = "2.60"
+        versionCode = 63
+        versionName = "2.61"
     }
 
     // One fixed key for every build, so updates install over earlier versions
@@ -56,6 +56,9 @@ dependencies {
     implementation("dev.mobile:dadb:1.2.10")
     // QR code for "Einstellen per Handy"
     implementation("com.google.zxing:core:3.5.3")
+    testImplementation("junit:junit:4.13.2")
+    // TLS 1.3 with key export on the computer, as Android has it built in
+    testImplementation("org.conscrypt:conscrypt-openjdk-uber:2.5.2")
 }
 
 // APK named with its version, e.g. GlasLauncher-2.25.apk

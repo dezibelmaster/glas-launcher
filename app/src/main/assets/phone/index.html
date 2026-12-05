@@ -465,6 +465,27 @@ function languageCard() {
     }, t('Gespeichert'))));
 }
 
+function adbCard() {
+  if (!S.adbWireless) return '';
+  const locked = S.hasPin && !LOCK;
+  const code = h('input', { type: 'tel', inputmode: 'numeric', maxlength: 6, autocomplete: 'off', placeholder: t('Kopplungscode'), 'aria-label': t('Kopplungscode'), disabled: locked });
+  const port = h('input', { type: 'tel', inputmode: 'numeric', maxlength: 5, autocomplete: 'off', placeholder: t('Port'), 'aria-label': t('Port'), style: 'max-width:7em', disabled: locked });
+  const button = h('button', { type: 'submit', class: 'primary', disabled: locked }, t('Koppeln'));
+  const pair = async e => {
+    e.preventDefault();
+    button.disabled = true;
+    button.textContent = t('Einen Moment …');
+    await act(() => api('/api/adb/pair', { code: code.value.trim(), port: port.value.trim() }), t('Gekoppelt. Der Glas Launcher kann jetzt z. B. die Google-TV-Oberfläche abschalten.'));
+    button.disabled = false;
+    button.textContent = t('Koppeln');
+  };
+  return section(t('Kabelloses Debugging'),
+    locked ? h('p', { class: 'note', style: 'margin-top:0' }, t('Erst oben bei der Kindersicherung den PIN eingeben.')) : null,
+    h('p', { class: 'note', style: 'margin-top:0' }, S.adbPaired ? '✓ ' + t('Der Glas Launcher ist gekoppelt.') : t('Nötig, wenn der Fernseher Debugging nur kabellos anbietet (z. B. Android 14), damit der Glas Launcher die Google-TV-Oberfläche abschalten kann.')),
+    h('p', { class: 'note' }, t('Am Fernseher: Einstellungen → System → Entwickleroptionen → „Kabelloses Debugging“ einschalten und „Gerät über einen Kopplungscode koppeln“ wählen. Das Fenster offen lassen und hier den Code und die Zahl nach dem Doppelpunkt (Port) eingeben.')),
+    h('form', { class: 'line', onsubmit: pair }, code, port, button));
+}
+
 function backupCard() {
   const locked = S.hasPin && !LOCK;
   const repo = h('input', { type: 'text', value: S.updateRepo || '', placeholder: t('GitHub-Name/Projekt, z. B. name/glas-launcher'),
@@ -693,7 +714,7 @@ function render() {
     h('h1', {}, 'Glas Launcher'),
     h('div', { class: 'sub' }, S.tv + ' · ' + t('Version {0}', S.version)),
     tabs(),
-    backgroundCard(), mediaCard(), dockCard(), weatherCard(), saverCard(), lockCard(), languageCard(), backupCard(),
+    backgroundCard(), mediaCard(), dockCard(), weatherCard(), saverCard(), lockCard(), languageCard(), adbCard(), backupCard(),
     h('p', { class: 'note', style: 'text-align:center; margin-top:24px' },
       t('Änderungen erscheinen sofort auf dem Fernseher. Einstellen per Handy schaltet sich nach 30 Minuten ohne Nutzung aus.')));
   window.scrollTo(0, y);

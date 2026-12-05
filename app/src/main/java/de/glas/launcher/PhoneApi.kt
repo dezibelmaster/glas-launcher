@@ -57,6 +57,7 @@ object PhoneApi {
             "POST /api/browser" -> json(BrowserRemote.command(ctx, JSONObject(req.text())) { runCatching { requirePin(prefs, req) }.isSuccess })
             "GET /api/backup" -> { requirePin(prefs, req); backup(ctx) }
             "POST /api/restore" -> { requirePin(prefs, req); restore(ctx, req.text()); ok() }
+            "POST /api/adb/pair" -> { requirePin(prefs, req); pair(ctx, JSONObject(req.text())); ok() }
             else -> error(404, "Not found")
         }
     }
@@ -123,7 +124,20 @@ object PhoneApi {
         o.put("images", JSONArray(Media.list(ctx, video = false).map { JSONObject().put("name", it.name).put("uri", it.uri) }))
         o.put("videos", JSONArray(Media.list(ctx, video = true).map { JSONObject().put("name", it.name).put("uri", it.uri) }))
         o.put("freeSpace", freeSpace())
+        o.put("adbWireless", WirelessDebugging.available())
+        o.put("adbPaired", WirelessDebugging.paired(ctx))
         return o
+    }
+
+    /** Pairing via wireless debugging with the code the TV's dialog shows. */
+    private fun pair(ctx: Context, o: JSONObject) {
+        val port = o.optString("port").filter { it.isDigit() }.toIntOrNull()?.takeIf { it in 1..65535 }
+        when (val r = WirelessDebugging.pair(ctx, o.optString("code"), port)) {
+            WirelessDebugging.PairResult.Done -> {}
+            WirelessDebugging.PairResult.WrongCode -> throw HttpError(400, tr("Der Code passt nicht, oder das Fenster mit dem Code am Fernseher wurde geschlossen."))
+            WirelessDebugging.PairResult.NoDialog -> throw HttpError(400, tr("Am Fernseher ist kein Kopplungsfenster offen. Gib auch die Zahl nach dem Doppelpunkt (Port) ein."))
+            is WirelessDebugging.PairResult.Failed -> throw HttpError(400, tr("Das Koppeln hat nicht geklappt ({0})", r.reason))
+        }
     }
 
     /** Name of a background the phone can't choose itself (extension or plugin), to show what is set. */

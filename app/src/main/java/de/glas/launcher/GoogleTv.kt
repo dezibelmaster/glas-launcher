@@ -25,10 +25,11 @@ object GoogleTv {
         object NoDebugging : Result()
         /**
          * Debugging is on, but nothing answers on port 5555: newer TVs (Android 11 and later, e.g.
-         * with Android 14) offer it only as wireless debugging with a pairing code, on changing
-         * ports and encrypted, which the launcher can't use yet.
+         * with Android 14) offer it only as wireless debugging, and the launcher isn't paired yet.
          */
         object PortClosed : Result()
+        /** Paired via wireless debugging, but that is switched off (or not reachable) right now. */
+        object WirelessOff : Result()
         object NotAllowed : Result()
         class Failed(val reason: String) : Result()
     }
@@ -74,7 +75,9 @@ object TvShell {
             }
             GoogleTv.Result.Done
         } catch (e: ConnectException) {
-            if (debuggingOn(ctx)) GoogleTv.Result.PortClosed else GoogleTv.Result.NoDebugging
+            // No port 5555: wireless debugging with a pairing code, if the launcher is paired
+            WirelessDebugging.shell(ctx, commands)
+                ?: if (debuggingOn(ctx)) GoogleTv.Result.PortClosed else GoogleTv.Result.NoDebugging
         } catch (e: SocketTimeoutException) {
             GoogleTv.Result.NotAllowed
         } catch (e: Exception) {

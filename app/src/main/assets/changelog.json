@@ -1,5 +1,34 @@
 [
  {
+  "version": "2.61",
+  "notes": {
+   "de": [
+    "Koppeln per Code: Auf Fernsehern, die nur kabelloses Debugging anbieten (z. B. Android 14), lässt sich der Glas Launcher jetzt mit dem Kopplungscode koppeln. Den Code tippst du am Handy unter „Einstellen per Handy“ → „Kabelloses Debugging“ ein. Danach funktionieren Google-TV-Oberfläche aus, Bildschirm aus und Tasten weiterleiten auch dort",
+    "Nach einem Neustart des Fernsehers schaltet der gekoppelte Launcher das kabellose Debugging selbst wieder ein"
+   ],
+   "en": [
+    "Pairing by code: on TVs that only offer wireless debugging (e.g. Android 14), Glas Launcher can now be paired with the pairing code. Type the code on your phone under “Set up from phone” → “Wireless debugging”. Afterwards switching off the Google TV home screen, screen off and key forwarding work there too",
+    "After the TV restarts, the paired launcher switches wireless debugging back on by itself"
+   ],
+   "fr": [
+    "Association par code : sur les téléviseurs qui ne proposent que le débogage sans fil (p. ex. Android 14), Glas Launcher peut maintenant être associé avec le code d’association. Saisissez le code sur le téléphone sous « Réglages depuis le téléphone » → « Débogage sans fil ». Ensuite, désactiver l’écran d’accueil Google TV, éteindre l’écran et transmettre les touches fonctionnent aussi",
+    "Après un redémarrage du téléviseur, le launcher associé réactive lui-même le débogage sans fil"
+   ],
+   "es": [
+    "Vincular por código: en televisores que solo ofrecen depuración inalámbrica (p. ej. Android 14), Glas Launcher ya se puede vincular con el código de vinculación. Escribe el código en el móvil en «Ajustes desde el móvil» → «Depuración inalámbrica». Después, desactivar la pantalla de inicio de Google TV, apagar la pantalla y reenviar teclas también funcionan allí",
+    "Tras reiniciar el televisor, el launcher vinculado vuelve a activar por sí mismo la depuración inalámbrica"
+   ],
+   "it": [
+    "Associazione tramite codice: sui televisori che offrono solo il debug wireless (ad es. Android 14), Glas Launcher ora può essere associato con il codice di accoppiamento. Inserisci il codice sul telefono in «Impostazioni dal telefono» → «Debug wireless». Dopo funzionano anche lì la disattivazione della schermata iniziale di Google TV, lo spegnimento dello schermo e l’inoltro dei tasti",
+    "Dopo un riavvio del televisore, il launcher associato riattiva da solo il debug wireless"
+   ],
+   "nl": [
+    "Koppelen met code: op tv’s die alleen draadloze foutopsporing bieden (bijv. Android 14) kan Glas Launcher nu met de koppelingscode worden gekoppeld. Typ de code op de telefoon onder „Instellen via telefoon” → „Draadloze foutopsporing”. Daarna werken het Google TV-startscherm uitschakelen, scherm uit en toetsen doorsturen daar ook",
+    "Na een herstart van de tv zet de gekoppelde launcher draadloze foutopsporing zelf weer aan"
+   ]
+  }
+ },
+ {
   "version": "2.60",
   "notes": {
    "de": [

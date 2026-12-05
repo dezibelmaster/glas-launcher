@@ -164,6 +164,9 @@ class SettingsActivity : Activity() {
         if (GoogleTv.available(this)) {
             row(tr("Google-TV-Oberfläche"), if (GoogleTv.isOn(this)) tr("An") else tr("Aus")) { switchGoogleTv() }
         }
+        if (WirelessDebugging.available()) {
+            row(tr("Kabelloses Debugging"), if (WirelessDebugging.paired(this)) tr("Gekoppelt") else tr("Nicht gekoppelt")) { pairingHelp() }
+        }
 
         section(tr("Fernbedienung"))
         val keys = KeyRemap.all(this).filterValues { !it.empty }
@@ -655,6 +658,26 @@ class SettingsActivity : Activity() {
 
     // ---- Screensaver ----
 
+    /** How to pair via wireless debugging: the code is typed in on the phone, the TV shows it. */
+    private fun pairingHelp(intro: String? = null) {
+        val paired = WirelessDebugging.paired(this)
+        GlassMenu.show(this, tr("Mit Kopplungscode koppeln"), listOf(
+            GlassMenu.Item(tr("Einstellen per Handy öffnen")) { phoneSettings() },
+            GlassMenu.Item(tr("Entwickleroptionen öffnen")) { open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) },
+            GlassMenu.Item(tr("Verstanden")) {},
+        ), footer = listOfNotNull(
+            intro,
+            if (paired) tr("Der Glas Launcher ist bereits gekoppelt. Neu koppeln ist nur nötig, wenn der Fernseher ihn vergessen hat.") else null,
+            tr("Einmal koppeln:\n1. „Einstellen per Handy“ öffnen und den QR-Code mit dem Handy scannen (Handy im selben WLAN).\n2. Am Fernseher: Einstellungen → System → Entwickleroptionen → „Kabelloses Debugging“ einschalten und „Gerät über einen Kopplungscode koppeln“ wählen. Das Fenster mit dem Code offen lassen.\n3. Am Handy unter „Kabelloses Debugging“ den sechsstelligen Code und die Zahl nach dem Doppelpunkt (Port) eingeben und „Koppeln“ drücken."),
+            tr("Ohne Koppeln geht es mit Bugjaeger: dort in der Shell diese Befehle ausführen. Zum Wiedereinschalten „disable-user --user 0“ durch „enable“ ersetzen.") + "\n" + TvShell.manualCommands().joinToString("\n"),
+        ).joinToString("\n\n"))
+    }
+
+    private fun wirelessOffHelp() = GlassMenu.show(this, tr("Kabelloses Debugging ist aus"), listOf(
+        GlassMenu.Item(tr("Entwickleroptionen öffnen")) { open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) },
+        GlassMenu.Item(tr("Verstanden")) {},
+    ), footer = tr("Der Glas Launcher ist gekoppelt, findet das kabellose Debugging aber gerade nicht. Schalte es unter Einstellungen → System → Entwickleroptionen → „Kabelloses Debugging“ wieder ein (der Fernseher muss im WLAN sein) und versuche es noch einmal."))
+
     private fun switchGoogleTv() = withPin {
         val on = GoogleTv.isOn(this)
         GlassMenu.show(this, tr("Google-TV-Oberfläche"), listOf(
@@ -668,10 +691,8 @@ class SettingsActivity : Activity() {
                             GoogleTv.Result.Done -> toast(if (on) tr("Google-TV-Oberfläche ist aus") else tr("Google-TV-Oberfläche ist wieder an"))
                             GoogleTv.Result.NoDebugging -> GlassMenu.show(this, tr("Debugging ist aus"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
                                 footer = tr("Schalte unter Einstellungen → System → Entwickleroptionen das USB-Debugging ein (wie für Bugjaeger) und versuche es dann noch einmal."))
-                            GoogleTv.Result.PortClosed -> GlassMenu.show(this, tr("Keine Verbindung zum Debugging"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
-                                footer = tr("Das Debugging ist an, aber der Fernseher nimmt auf Port 5555 keine Verbindung an. Neuere Fernseher bieten es nur als kabelloses Debugging mit Kopplungscode an, und das kann der Glas Launcher noch nicht nutzen.") + "\n\n" +
-                                    tr("So geht es trotzdem: Verbinde Bugjaeger mit dem Fernseher und führe in dessen Shell diese Befehle aus. Zum Wiedereinschalten „disable-user --user 0“ durch „enable“ ersetzen.") + "\n\n" +
-                                    TvShell.manualCommands().joinToString("\n"))
+                            GoogleTv.Result.PortClosed -> pairingHelp(tr("Das Debugging ist an, aber der Fernseher nimmt auf Port 5555 keine Verbindung an. Er bietet es nur als kabelloses Debugging mit Kopplungscode an."))
+                            GoogleTv.Result.WirelessOff -> wirelessOffHelp()
                             GoogleTv.Result.NotAllowed -> GlassMenu.show(this, tr("Nicht bestätigt"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
                                 footer = tr("Der Fernseher fragt beim ersten Mal „USB-Debugging zulassen?“. Wähle „Immer zulassen“ und „Zulassen“ und versuche es dann noch einmal."))
                             is GoogleTv.Result.Failed -> toast(tr("Das hat nicht geklappt ({0})", result.reason))

@@ -126,6 +126,16 @@ class Prefs(context: Context) {
 
     /** How often the frosted glass picks up a video's picture, per second; 0 = once (still picture). */
     /** Sound of background videos: 0 off, 1 quiet, 2 half, 3 full. */
+    /** Paired via wireless debugging (pairing code), see [WirelessDebugging]. */
+    var adbPaired: Boolean
+        get() = sp.getBoolean("adbPaired", false)
+        set(v) = sp.edit().putBoolean("adbPaired", v).apply()
+
+    /** The last connection port of wireless debugging; it changes when the TV restarts it. */
+    var adbTlsPort: Int
+        get() = sp.getInt("adbTlsPort", 0)
+        set(v) = sp.edit().putInt("adbTlsPort", v).apply()
+
     var videoSound: Int
         get() = sp.getInt("videoSound", 0)
         set(v) = sp.edit().putInt("videoSound", v).apply()
