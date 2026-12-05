@@ -1,5 +1,28 @@
 [
  {
+  "version": "2.62",
+  "notes": {
+   "de": [
+    "Milchglas über Videos: neue Stufe „30× pro Sekunde“ für ein besonders flüssiges Glas (Einstellungen → Aussehen → „Milchglas über Videos“). Kostet etwas mehr Leistung; ruckelt das Video, eine kleinere Stufe wählen"
+   ],
+   "en": [
+    "Frosted glass over videos: new level “30× per second” for especially smooth glass (Settings → Appearance → “Frosted glass over videos”). Costs a little more performance; if the video stutters, choose a lower level"
+   ],
+   "fr": [
+    "Verre dépoli sur les vidéos : nouveau niveau « 30× par seconde » pour un verre particulièrement fluide (Paramètres → Apparence → « Verre dépoli sur les vidéos »). Demande un peu plus de puissance ; si la vidéo saccade, choisissez un niveau plus bas"
+   ],
+   "es": [
+    "Cristal esmerilado sobre vídeos: nuevo nivel «30× por segundo» para un cristal especialmente fluido (Ajustes → Apariencia → «Cristal esmerilado sobre vídeos»). Requiere algo más de potencia; si el vídeo va a tirones, elige un nivel más bajo"
+   ],
+   "it": [
+    "Vetro smerigliato sui video: nuovo livello «30× al secondo» per un vetro particolarmente fluido (Impostazioni → Aspetto → «Vetro smerigliato sui video»). Richiede un po’ più di prestazioni; se il video scatta, scegli un livello più basso"
+   ],
+   "nl": [
+    "Matglas over video's: nieuw niveau „30× per seconde” voor extra vloeiend glas (Instellingen → Weergave → „Matglas over video's”). Kost iets meer prestaties; als de video hapert, kies een lager niveau"
+   ]
+  }
+ },
+ {
   "version": "2.61",
   "notes": {
    "de": [

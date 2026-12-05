@@ -447,7 +447,7 @@ class SettingsActivity : Activity() {
     private fun rateLabel(rate: Int) = if (rate <= 0) tr("Standbild") else tr("{0}× pro Sekunde", rate)
 
     private fun chooseGlassRate() {
-        val options = listOf(0, 1, 2, 4, 8, 15)
+        val options = listOf(0, 1, 2, 4, 8, 15, 30)
         GlassMenu.show(this, tr("Milchglas über Videos"), options.map { r ->
             GlassMenu.Item(rateLabel(r) + if (r == 2) tr("  (Standard)") else "") { prefs.glassVideoRate = r; render() }
         }, focus = options.indexOf(prefs.glassVideoRate).coerceAtLeast(0),

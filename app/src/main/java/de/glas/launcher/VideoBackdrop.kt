@@ -244,7 +244,8 @@ class VideoBackdrop(
         val now = SystemClock.uptimeMillis()
         // Rate from the settings; 0 picks up one still picture and keeps it
         val rate = prefs.glassVideoRate
-        val due = if (rate <= 0) small == null else now - lastCapture >= 1000L / rate
+        // A few milliseconds of slack, so e.g. 30 per second hits every second frame at 60 Hz
+        val due = if (rate <= 0) small == null else now - lastCapture >= 1000L / rate - 4
         if (due) {
             lastCapture = now
             // Grab at a quarter of the screen size, then shrink into the small bitmap; both are reused

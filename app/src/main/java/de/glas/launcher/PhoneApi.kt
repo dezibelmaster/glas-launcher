@@ -16,7 +16,7 @@ import java.io.IOException
 /** What the phone page can read and change. Same rules as on the TV: the parental lock needs the PIN. */
 object PhoneApi {
     private const val PAGE = "phone/index.html"
-    private val glassRates = listOf(0, 1, 2, 4, 8, 15)
+    private val glassRates = listOf(0, 1, 2, 4, 8, 15, 30)
     private val idleOptions = listOf(0, 2, 5, 10, 15, 30)
     private val weatherStyles = listOf("realistic", "lifelike", "modern", "abstract")
     private val timeWindow = Regex("^([01]\\d|2[0-3]):[0-5]\\d-([01]\\d|2[0-3]):[0-5]\\d$")

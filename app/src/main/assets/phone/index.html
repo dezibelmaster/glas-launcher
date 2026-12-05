@@ -247,7 +247,7 @@ function backgroundCard() {
     h('div', { class: 'choices' }, choices),
     h('h3', {}, t('Milchglas')),
     h('div', { class: 'seg' }, glassNames.map((n, i) => h('button', { class: S.glass === i ? 'on' : '', onclick: () => set({ glass: i }) }, n))),
-    choose(t('Milchglas über Videos'), S.glassVideoRate, [0, 1, 2, 4, 8, 15].map(r => [r, rateLabel(r)]), v => set({ glassVideoRate: v })),
+    choose(t('Milchglas über Videos'), S.glassVideoRate, [0, 1, 2, 4, 8, 15, 30].map(r => [r, rateLabel(r)]), v => set({ glassVideoRate: v })),
     choose(t('Oben anzeigen'), S.topStyle, [['bar', t('Statusleiste')], ['classic', t('Große Uhr und Wetterkarte')], ['duo', t('Große Uhr in der Mitte (iPhone-Stil)')]], v => set({ topStyle: v })),
     h('p', { class: 'note' }, t('Erweiterungen und Projectivy-Plugins wählst du am Fernseher unter Einstellungen → Hintergrund.')));
 }
