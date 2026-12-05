@@ -125,6 +125,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("glass", v).apply()
 
     /** How often the frosted glass picks up a video's picture, per second; 0 = once (still picture). */
+    /** Sound of background videos: 0 off, 1 quiet, 2 half, 3 full. */
+    var videoSound: Int
+        get() = sp.getInt("videoSound", 0)
+        set(v) = sp.edit().putInt("videoSound", v).apply()
+
     var glassVideoRate: Int
         get() = sp.getInt("glassVideoRate", 2)
         set(v) = sp.edit().putInt("glassVideoRate", v).apply()

@@ -1,5 +1,34 @@
 [
  {
+  "version": "2.60",
+  "notes": {
+   "de": [
+    "Hintergrundvideos mit Ton: Einstellungen → Aussehen → „Ton der Hintergrundvideos“ (Aus, Leise, Halb laut, Voll)",
+    "Google-TV-Oberfläche: Auf Fernsehern, die nur kabelloses Debugging mit Kopplungscode anbieten (z. B. Android 14), erklärt der Launcher das jetzt und zeigt die Befehle für Bugjaeger"
+   ],
+   "en": [
+    "Background videos with sound: Settings → Appearance → “Sound of background videos” (Off, Quiet, Half volume, Full)",
+    "Google TV home screen: on TVs that only offer wireless debugging with a pairing code (e.g. Android 14), the launcher now explains this and shows the commands for Bugjaeger"
+   ],
+   "fr": [
+    "Vidéos d'arrière-plan avec son : Paramètres → Apparence → « Son des vidéos d'arrière-plan » (Désactivé, Faible, Mi-fort, Fort)",
+    "Interface Google TV : sur les téléviseurs qui ne proposent que le débogage sans fil avec code d'association (p. ex. Android 14), le launcher l'explique et affiche les commandes pour Bugjaeger"
+   ],
+   "es": [
+    "Vídeos de fondo con sonido: Ajustes → Apariencia → «Sonido de los vídeos de fondo» (Desactivado, Bajo, Medio, Completo)",
+    "Interfaz de Google TV: en televisores que solo ofrecen depuración inalámbrica con código de vinculación (p. ej. Android 14), el launcher lo explica y muestra los comandos para Bugjaeger"
+   ],
+   "it": [
+    "Video di sfondo con audio: Impostazioni → Aspetto → «Audio dei video di sfondo» (Spento, Basso, Medio, Pieno)",
+    "Interfaccia Google TV: sui televisori che offrono solo il debug wireless con codice di associazione (ad es. Android 14), il launcher lo spiega e mostra i comandi per Bugjaeger"
+   ],
+   "nl": [
+    "Achtergrondvideo's met geluid: Instellingen → Weergave → „Geluid van achtergrondvideo's” (Uit, Zacht, Half luid, Vol)",
+    "Google TV-interface: op tv's die alleen draadloze foutopsporing met koppelcode bieden (bv. Android 14), legt de launcher dit nu uit en toont de opdrachten voor Bugjaeger"
+   ]
+  }
+ },
+ {
   "version": "2.59",
   "notes": {
    "de": [

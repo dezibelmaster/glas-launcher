@@ -23,6 +23,12 @@ object GoogleTv {
     sealed class Result {
         object Done : Result()
         object NoDebugging : Result()
+        /**
+         * Debugging is on, but nothing answers on port 5555: newer TVs (Android 11 and later, e.g.
+         * with Android 14) offer it only as wireless debugging with a pairing code, on changing
+         * ports and encrypted, which the launcher can't use yet.
+         */
+        object PortClosed : Result()
         object NotAllowed : Result()
         class Failed(val reason: String) : Result()
     }
@@ -68,13 +74,25 @@ object TvShell {
             }
             GoogleTv.Result.Done
         } catch (e: ConnectException) {
-            GoogleTv.Result.NoDebugging
+            if (debuggingOn(ctx)) GoogleTv.Result.PortClosed else GoogleTv.Result.NoDebugging
         } catch (e: SocketTimeoutException) {
             GoogleTv.Result.NotAllowed
         } catch (e: Exception) {
             GoogleTv.Result.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
+
+    /** Whether USB or wireless debugging is switched on in the developer options. */
+    private fun debuggingOn(ctx: Context): Boolean {
+        fun on(key: String) = runCatching { android.provider.Settings.Global.getInt(ctx.contentResolver, key, 0) == 1 }.getOrDefault(false)
+        return on(android.provider.Settings.Global.ADB_ENABLED) || on("adb_wifi_enabled")
+    }
+
+    /** The commands that switch the Google TV home screen off by hand, e.g. in Bugjaeger's shell. */
+    fun manualCommands() = listOf(
+        "pm disable-user --user 0 com.google.android.apps.tv.launcherx",
+        "pm disable-user --user 0 com.google.android.tungsten.setupwraith",
+    )
 
     /** A path in single quotes for the shell. */
     fun quote(path: String) = "'" + path.replace("'", "'\\''") + "'"

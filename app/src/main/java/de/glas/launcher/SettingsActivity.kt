@@ -91,6 +91,11 @@ class SettingsActivity : Activity() {
                 focus = prefs.windowFrost.coerceIn(0, 3), footer = tr("Wie milchig Kontrollzentrum und Menüs sind. Gilt für das nächste Öffnen."))
         }
         row(tr("Milchglas über Videos"), rateLabel(prefs.glassVideoRate)) { chooseGlassRate() }
+        row(tr("Ton der Hintergrundvideos"), soundNames()[prefs.videoSound.coerceIn(0, 3)]) {
+            GlassMenu.show(this, tr("Ton der Hintergrundvideos"), soundNames().mapIndexed { i, n -> GlassMenu.Item(n) { prefs.videoSound = i; render() } },
+                focus = prefs.videoSound.coerceIn(0, 3),
+                footer = tr("Videos mit Ton spielen ihn auf dem Startbildschirm ab; die Lautstärke der Fernbedienung gilt zusätzlich. Sobald eine App öffnet, verstummt der Ton."))
+        }
         row(tr("Eigene Bilder und Videos verwalten")) { manageMedia() }
         row(tr("Heruntergeladene Videos löschen"), megabytes(MediaCache.size(this))) { clearDownloads() }
         val styles = listOf("bar", "classic", "duo")
@@ -434,6 +439,8 @@ class SettingsActivity : Activity() {
         }.start()
     }
 
+    private fun soundNames() = listOf(tr("Aus"), tr("Leise"), tr("Halb laut"), tr("Voll"))
+
     private fun rateLabel(rate: Int) = if (rate <= 0) tr("Standbild") else tr("{0}× pro Sekunde", rate)
 
     private fun chooseGlassRate() {
@@ -661,6 +668,10 @@ class SettingsActivity : Activity() {
                             GoogleTv.Result.Done -> toast(if (on) tr("Google-TV-Oberfläche ist aus") else tr("Google-TV-Oberfläche ist wieder an"))
                             GoogleTv.Result.NoDebugging -> GlassMenu.show(this, tr("Debugging ist aus"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
                                 footer = tr("Schalte unter Einstellungen → System → Entwickleroptionen das USB-Debugging ein (wie für Bugjaeger) und versuche es dann noch einmal."))
+                            GoogleTv.Result.PortClosed -> GlassMenu.show(this, tr("Keine Verbindung zum Debugging"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
+                                footer = tr("Das Debugging ist an, aber der Fernseher nimmt auf Port 5555 keine Verbindung an. Neuere Fernseher bieten es nur als kabelloses Debugging mit Kopplungscode an, und das kann der Glas Launcher noch nicht nutzen.") + "\n\n" +
+                                    tr("So geht es trotzdem: Verbinde Bugjaeger mit dem Fernseher und führe in dessen Shell diese Befehle aus. Zum Wiedereinschalten „disable-user --user 0“ durch „enable“ ersetzen.") + "\n\n" +
+                                    TvShell.manualCommands().joinToString("\n"))
                             GoogleTv.Result.NotAllowed -> GlassMenu.show(this, tr("Nicht bestätigt"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
                                 footer = tr("Der Fernseher fragt beim ersten Mal „USB-Debugging zulassen?“. Wähle „Immer zulassen“ und „Zulassen“ und versuche es dann noch einmal."))
                             is GoogleTv.Result.Failed -> toast(tr("Das hat nicht geklappt ({0})", result.reason))

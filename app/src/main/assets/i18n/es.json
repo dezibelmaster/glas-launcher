@@ -576,5 +576,14 @@
  "Bild": "Imagen",
  "Uhr": "Reloj",
  "▲ ▼ Uhr verschieben  ·  ◀ automatisch  ·  OK fertig": "▲ ▼ mover reloj  ·  ◀ automático  ·  OK listo",
- "Uhr steht wieder automatisch": "El reloj vuelve a colocarse automáticamente"
+ "Uhr steht wieder automatisch": "El reloj vuelve a colocarse automáticamente",
+ "Keine Verbindung zum Debugging": "Sin conexión con la depuración",
+ "Das Debugging ist an, aber der Fernseher nimmt auf Port 5555 keine Verbindung an. Neuere Fernseher bieten es nur als kabelloses Debugging mit Kopplungscode an, und das kann der Glas Launcher noch nicht nutzen.": "La depuración está activada, pero el televisor no acepta conexiones en el puerto 5555. Los televisores más nuevos solo la ofrecen como depuración inalámbrica con código de vinculación, que Glas Launcher aún no puede usar.",
+ "So geht es trotzdem: Verbinde Bugjaeger mit dem Fernseher und führe in dessen Shell diese Befehle aus. Zum Wiedereinschalten „disable-user --user 0“ durch „enable“ ersetzen.": "Así funciona igualmente: conecta Bugjaeger al televisor y ejecuta estos comandos en su shell. Para volver a activarla, sustituye «disable-user --user 0» por «enable».",
+ "Dieser Fernseher nimmt auf Port 5555 keine Debugging-Verbindung an (nur kabelloses Debugging mit Kopplungscode)": "Este televisor no acepta conexiones de depuración en el puerto 5555 (solo depuración inalámbrica con código de vinculación)",
+ "Ton der Hintergrundvideos": "Sonido de los vídeos de fondo",
+ "Leise": "Bajo",
+ "Halb laut": "Medio",
+ "Voll": "Completo",
+ "Videos mit Ton spielen ihn auf dem Startbildschirm ab; die Lautstärke der Fernbedienung gilt zusätzlich. Sobald eine App öffnet, verstummt der Ton.": "Los vídeos con sonido lo reproducen en la pantalla de inicio; el volumen del mando se aplica además. En cuanto se abre una app, el sonido se detiene."
 }

@@ -186,7 +186,9 @@ class VideoBackdrop(
                 setDataSource(context, Uri.parse(uri))
                 setSurface(s)
                 isLooping = isPinned || playlist.size == 1
-                setVolume(0f, 0f)
+                // Silent unless the user asked for the videos' sound
+                val v = floatArrayOf(0f, .25f, .5f, 1f)[prefs.videoSound.coerceIn(0, 3)]
+                setVolume(v, v)
                 setOnVideoSizeChangedListener { _, vw, vh -> fit(vw, vh) }
                 setOnPreparedListener {
                     prepared = true

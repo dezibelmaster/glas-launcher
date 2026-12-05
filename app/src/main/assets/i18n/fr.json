@@ -576,5 +576,14 @@
  "Bild": "Image",
  "Uhr": "Horloge",
  "▲ ▼ Uhr verschieben  ·  ◀ automatisch  ·  OK fertig": "▲ ▼ déplacer l'horloge  ·  ◀ automatique  ·  OK terminé",
- "Uhr steht wieder automatisch": "L'horloge est de nouveau placée automatiquement"
+ "Uhr steht wieder automatisch": "L'horloge est de nouveau placée automatiquement",
+ "Keine Verbindung zum Debugging": "Pas de connexion au débogage",
+ "Das Debugging ist an, aber der Fernseher nimmt auf Port 5555 keine Verbindung an. Neuere Fernseher bieten es nur als kabelloses Debugging mit Kopplungscode an, und das kann der Glas Launcher noch nicht nutzen.": "Le débogage est activé, mais le téléviseur n'accepte aucune connexion sur le port 5555. Les téléviseurs récents ne le proposent qu'en débogage sans fil avec code d'association, que Glas Launcher ne sait pas encore utiliser.",
+ "So geht es trotzdem: Verbinde Bugjaeger mit dem Fernseher und führe in dessen Shell diese Befehle aus. Zum Wiedereinschalten „disable-user --user 0“ durch „enable“ ersetzen.": "Voici comment faire quand même : connectez Bugjaeger au téléviseur et exécutez ces commandes dans son shell. Pour réactiver, remplacez « disable-user --user 0 » par « enable ».",
+ "Dieser Fernseher nimmt auf Port 5555 keine Debugging-Verbindung an (nur kabelloses Debugging mit Kopplungscode)": "Ce téléviseur n'accepte aucune connexion de débogage sur le port 5555 (seulement le débogage sans fil avec code d'association)",
+ "Ton der Hintergrundvideos": "Son des vidéos d'arrière-plan",
+ "Leise": "Faible",
+ "Halb laut": "Mi-fort",
+ "Voll": "Fort",
+ "Videos mit Ton spielen ihn auf dem Startbildschirm ab; die Lautstärke der Fernbedienung gilt zusätzlich. Sobald eine App öffnet, verstummt der Ton.": "Les vidéos avec son le jouent sur l'écran d'accueil ; le volume de la télécommande s'applique en plus. Dès qu'une application s'ouvre, le son s'arrête."
 }

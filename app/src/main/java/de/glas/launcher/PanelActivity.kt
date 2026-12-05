@@ -280,6 +280,7 @@ class PanelActivity : Activity() {
                 when (r) {
                     GoogleTv.Result.Done -> finish()
                     GoogleTv.Result.NoDebugging -> toast(tr("Dafür muss das USB-Debugging in den Entwickleroptionen an sein"))
+                    GoogleTv.Result.PortClosed -> toast(tr("Dieser Fernseher nimmt auf Port 5555 keine Debugging-Verbindung an (nur kabelloses Debugging mit Kopplungscode)"))
                     GoogleTv.Result.NotAllowed -> toast(tr("Bitte am Fernseher „USB-Debugging zulassen“ mit „Immer zulassen“ bestätigen"))
                     is GoogleTv.Result.Failed -> toast(tr("Das hat nicht geklappt ({0})", r.reason))
                 }
