@@ -1,0 +1,85 @@
+# Baut den Glas Launcher (und den Glas Browser) bei jeder Änderung auf main und legt das GitHub-Release
+# selbst an, sobald es die Version noch nicht gibt. Die Versionsnummer kommt aus versionName in
+# app/build.gradle.kts bzw. browser/build.gradle.kts, der Text aus app/src/main/assets/changelog.json.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "browser/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versionen lesen und vorhandene Releases prüfen
+        id: v
+        run: |
+          app=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
+          browser=$(grep -oP 'versionName\s*=\s*"\K[^"]+' browser/build.gradle.kts | head -1)
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          if gh release view "v$app" --repo "$REPO" >/dev/null 2>&1; then echo "need_app=false" >> "$GITHUB_OUTPUT"; else echo "need_app=true" >> "$GITHUB_OUTPUT"; fi
+          if gh release view "browser-v$browser" --repo "$REPO" >/dev/null 2>&1; then echo "need_browser=false" >> "$GITHUB_OUTPUT"; else echo "need_browser=true" >> "$GITHUB_OUTPUT"; fi
+          echo "Launcher $app, Browser $browser"
+
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.need_app == 'true' || steps.v.outputs.need_browser == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android-Plattformen installieren
+        if: steps.v.outputs.need_app == 'true' || steps.v.outputs.need_browser == 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "platforms;android-37.2" >/dev/null || true
+
+      - name: Glas Launcher bauen
+        if: steps.v.outputs.need_app == 'true'
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Glas Launcher veröffentlichen
+        if: steps.v.outputs.need_app == 'true'
+        run: |
+          v="${{ steps.v.outputs.app }}"
+          python3 - "$v" > notes.md <<'PY'
+          import json, sys
+          v = sys.argv[1]
+          entries = json.load(open("app/src/main/assets/changelog.json", encoding="utf-8"))
+          notes = next((e["notes"].get("de", []) for e in entries if e.get("version") == v), [])
+          print("\n".join("- " + n for n in notes) if notes else f"Glas Launcher {v}")
+          PY
+          gh release create "v$v" "app/build/outputs/apk/release/GlasLauncher-$v.apk" \
+            --repo "$REPO" --target "$GITHUB_SHA" --title "Glas Launcher $v" --notes-file notes.md --latest
+
+      - name: Glas Browser bauen
+        if: steps.v.outputs.need_browser == 'true'
+        run: ./gradlew --no-daemon :browser:assembleDebug
+
+      - name: Glas Browser veröffentlichen
+        if: steps.v.outputs.need_browser == 'true'
+        run: |
+          v="${{ steps.v.outputs.browser }}"
+          gh release create "browser-v$v" browser/build/outputs/apk/debug/GlasBrowser-$v-*.apk \
+            --repo "$REPO" --target "$GITHUB_SHA" --title "Glas Browser $v" \
+            --notes "Glas Browser $v (für 64- und 32-Bit-Fernseher). Der Launcher installiert die passende Datei selbst." \
+            --latest=false

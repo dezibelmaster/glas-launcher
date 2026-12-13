@@ -34,3 +34,14 @@ Jeder Workflow, der eine APK mit `actions/upload-artifact` hochlädt, braucht de
    ```
 
 Vorlage: `.github/workflows/build.yml` im Repo `dezibelmaster/allgemein`.
+
+## Releases: automatisch
+
+Releases nicht mehr von Hand anlegen und den Nutzer nicht bitten, APKs hochzuladen. Der Workflow
+`.github/workflows/release.yml` baut bei jedem Push auf `main` und veröffentlicht selbst:
+
+- `v<versionName aus app/build.gradle.kts>` mit `GlasLauncher-<Version>.apk`, Text aus `changelog.json` (de)
+- `browser-v<versionName aus browser/build.gradle.kts>` mit den beiden `GlasBrowser-…apk`
+
+Ein Release entsteht nur, wenn es die Version noch nicht gibt. Für ein Update also: `versionName`/`versionCode`
+erhöhen, `changelog.json` ergänzen, auf `main` pushen. Danach prüfen, ob der Lauf grün ist.

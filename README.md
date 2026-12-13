@@ -151,10 +151,13 @@ Die Versionsnummer steckt immer im Dateinamen. Die fertigen APKs liegen auch im 
 werden damit signiert, so lassen sich Updates von jedem Rechner aus über die alte Version installieren. Den Ordner
 `keystore` nicht löschen. Da der Schlüssel öffentlich im Projekt liegt, ist er nur für den privaten Gebrauch gedacht.
 
-**Updates über GitHub:** Ein Release mit dem Tag `v2.47` anlegen und `GlasLauncher-2.47.apk` anhängen. Der Launcher
-sucht von sich aus in `dezibelmaster/glas-launcher` (änderbar unter *Einstellungen → Updates*) und meldet die neue Version.
-Die beiden `GlasBrowser-…apk` nur anhängen, wenn sich der Browser geändert hat: Der Launcher sucht sie in den letzten
-15 Releases und nimmt die neueste, die zum Prozessor des Fernsehers passt.
+**Updates über GitHub:** Geht automatisch. Bei jedem Push auf `main` baut der Workflow `Release`
+(`.github/workflows/release.yml`) den Launcher und legt das Release `v<Version>` mit `GlasLauncher-<Version>.apk` an,
+sobald es die Version aus `versionName` in `app/build.gradle.kts` noch nicht gibt. Der Text kommt aus `changelog.json`
+(Deutsch). Genauso entsteht `browser-v<Version>` mit den beiden `GlasBrowser-…apk`, wenn `versionName` in
+`browser/build.gradle.kts` erhöht wurde. Für ein Update also nur die Version erhöhen, `changelog.json` ergänzen und auf
+`main` pushen. Der Launcher sucht von sich aus in `dezibelmaster/glas-launcher` (änderbar unter *Einstellungen → Updates*)
+und meldet die neue Version; den Browser sucht er in den letzten 15 Releases.
 
 **Was neu ist:** Steht in `app/src/main/assets/changelog.json` (alle sechs Sprachen) und erscheint unter
 *Einstellungen → Updates → Neu in Version …*. Der Text eines GitHub-Releases wird vor dem Installieren angezeigt.
