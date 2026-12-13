@@ -14,6 +14,11 @@ on:
       - "gradle/**"
       - ".github/workflows/release.yml"
   workflow_dispatch:
+    inputs:
+      probe:
+        description: "Nur bauen, nichts veröffentlichen (Test)"
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -39,26 +44,27 @@ jobs:
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           if gh release view "v$app" --repo "$REPO" >/dev/null 2>&1; then echo "need_app=false" >> "$GITHUB_OUTPUT"; else echo "need_app=true" >> "$GITHUB_OUTPUT"; fi
           if gh release view "browser-v$browser" --repo "$REPO" >/dev/null 2>&1; then echo "need_browser=false" >> "$GITHUB_OUTPUT"; else echo "need_browser=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${{ inputs.probe }}" = "true" ]; then echo "probe=true" >> "$GITHUB_OUTPUT"; fi
           echo "Launcher $app, Browser $browser"
 
       - uses: actions/setup-java@v4
-        if: steps.v.outputs.need_app == 'true' || steps.v.outputs.need_browser == 'true'
+        if: steps.v.outputs.need_app == 'true' || steps.v.outputs.need_browser == 'true' || steps.v.outputs.probe == 'true'
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Android-Plattformen installieren
-        if: steps.v.outputs.need_app == 'true' || steps.v.outputs.need_browser == 'true'
+        if: steps.v.outputs.need_app == 'true' || steps.v.outputs.need_browser == 'true' || steps.v.outputs.probe == 'true'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "platforms;android-37.2" >/dev/null || true
 
       - name: Glas Launcher bauen
-        if: steps.v.outputs.need_app == 'true'
+        if: steps.v.outputs.need_app == 'true' || steps.v.outputs.probe == 'true'
         run: ./gradlew --no-daemon :app:assembleRelease
 
       - name: Glas Launcher veröffentlichen
-        if: steps.v.outputs.need_app == 'true'
+        if: steps.v.outputs.need_app == 'true' && steps.v.outputs.probe != 'true'
         run: |
           v="${{ steps.v.outputs.app }}"
           python3 - "$v" > notes.md <<'PY'
@@ -72,11 +78,11 @@ jobs:
             --repo "$REPO" --target "$GITHUB_SHA" --title "Glas Launcher $v" --notes-file notes.md --latest
 
       - name: Glas Browser bauen
-        if: steps.v.outputs.need_browser == 'true'
+        if: steps.v.outputs.need_browser == 'true' || steps.v.outputs.probe == 'true'
         run: ./gradlew --no-daemon :browser:assembleDebug
 
       - name: Glas Browser veröffentlichen
-        if: steps.v.outputs.need_browser == 'true'
+        if: steps.v.outputs.need_browser == 'true' && steps.v.outputs.probe != 'true'
         run: |
           v="${{ steps.v.outputs.browser }}"
           gh release create "browser-v$v" browser/build/outputs/apk/debug/GlasBrowser-$v-*.apk \
