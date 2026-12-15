@@ -221,6 +221,7 @@ class SettingsActivity : Activity() {
 
         section(tr("Info"))
         row("Glas Launcher", versionOf(packageName) ?: "") {}
+        note("designed by Andreas Bode")
         versionOf("de.glas.launcher.videos")?.let { row("Glas Natur-Videos", it) {} }
 
         val target = list.getChildAt(focused)?.takeIf { it.isFocusable } ?: (0 until list.childCount).map { list.getChildAt(it) }.first { it.isFocusable }

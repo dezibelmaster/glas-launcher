@@ -1,5 +1,28 @@
 [
  {
+  "version": "2.63",
+  "notes": {
+   "de": [
+    "Einstellungen → Info: Unter der Versionsnummer steht jetzt „designed by Andreas Bode“"
+   ],
+   "en": [
+    "Settings → Info: “designed by Andreas Bode” now appears below the version number"
+   ],
+   "fr": [
+    "Paramètres → Info : « designed by Andreas Bode » apparaît désormais sous le numéro de version"
+   ],
+   "es": [
+    "Ajustes → Info: ahora aparece «designed by Andreas Bode» bajo el número de versión"
+   ],
+   "it": [
+    "Impostazioni → Info: sotto il numero di versione ora compare «designed by Andreas Bode»"
+   ],
+   "nl": [
+    "Instellingen → Info: onder het versienummer staat nu „designed by Andreas Bode”"
+   ]
+  }
+ },
+ {
   "version": "2.62",
   "notes": {
    "de": [
