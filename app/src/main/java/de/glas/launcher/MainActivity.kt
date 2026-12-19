@@ -16,6 +16,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -69,10 +70,10 @@ class MainActivity : Activity() {
     /** What makes up the home screen: the status bar or the large clock with weather card, plus the dock. */
     private val home: List<View>
         get() = when {
-            prefs.topStyle == "duo" -> listOf(duo, dock)
-            prefs.topStyle == "classic" -> listOf(timeBox, card, dock)
-            prefs.statusHidden -> listOf(corner, dock)
-            else -> listOf(status, dock)
+            prefs.topStyle == "duo" -> listOf(duo, dockFrame)
+            prefs.topStyle == "classic" -> listOf(timeBox, card, dockFrame)
+            prefs.statusHidden -> listOf(corner, dockFrame)
+            else -> listOf(status, dockFrame)
         } + listOf(topRight) + if (warnings.isNotEmpty()) listOf(warningPill) else emptyList()
 
     // Large clock in the middle (phone lock screen style) and the round buttons top right
@@ -90,6 +91,8 @@ class MainActivity : Activity() {
     private var warnings = emptyList<WeatherApi.Warning>()
     private var warningsFetched = 0L
     private lateinit var dock: LinearLayout
+    /** Holds the dock; with more apps than fit, the dock scrolls in it as the focus moves. */
+    private lateinit var dockFrame: HorizontalScrollView
     private lateinit var drawer: FrameLayout
     private lateinit var grid: GridLayout
     private var apps = emptyList<AppEntry>()
@@ -245,12 +248,25 @@ class MainActivity : Activity() {
         dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(10), dp(14), dp(10), dp(14))
-            background = Ui.outline(this@MainActivity, dp(28f))
             clipChildren = false
             clipToPadding = false
         }
-        root.addView(dock, frame(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, 0, 0, dp(44)) })
-        dockGlass = GlassLayer.Glass(dock, dp(28f), 0)
+        dockFrame = HorizontalScrollView(this).apply {
+            background = Ui.outline(this@MainActivity, dp(28f))
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            // Soft edges show that there is more to the side
+            isHorizontalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(48))
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) =
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(28f))
+            }
+            addView(dock, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        }
+        root.addView(dockFrame, frame(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(dp(44), 0, dp(44), dp(44)) })
+        dockGlass = GlassLayer.Glass(dockFrame, dp(28f), 0)
 
         // All apps: full panel that replaces the home screen while open
         grid = GridLayout(this).apply {
@@ -947,14 +963,19 @@ class MainActivity : Activity() {
         }
         val byComponent = apps.associateBy { it.component }
         val shown = ids.filter { it in byComponent || (it == Dock.INPUTS && hasInputs) }
+        // With many apps the tiles first get smaller; if they still don't fit, the dock scrolls
+        val count = shown.size + 2
+        val room = resources.displayMetrics.widthPixels - dp(2 * 44 + 2 * 10)
+        val size = (room / count - dp(12)).coerceIn(dp(76), dp(96))
+        val gap = if (size < dp(96)) dp(4) else dp(6)
         for (id in shown) {
             val app = byComponent[id]
-            if (app != null) dock.addView(appTile(app, inDock = true), dockSlot())
-            else dock.addView(tile(tr("Eingänge"), Glyph(Glyph.Kind.INPUT), null, locked = false,
-                onClick = { Actions.run(this, "inputs") }, onMenu = { moveMenu(id, tr("Eingänge"), emptyList()) }), dockSlot())
+            if (app != null) dock.addView(appTile(app, inDock = true, size = size), dockSlot(size, gap))
+            else dock.addView(tile(tr("Eingänge"), Glyph(Glyph.Kind.INPUT), null, locked = false, size = size,
+                onClick = { Actions.run(this, "inputs") }, onMenu = { moveMenu(id, tr("Eingänge"), emptyList()) }), dockSlot(size, gap))
         }
-        dock.addView(tile(tr("Alle Apps"), null, "⋯", locked = prefs.lockAllApps, onClick = { openDrawer() }, onMenu = { allAppsMenu() }), dockSlot())
-        dock.addView(tile(tr("Einstellungen"), null, "⚙", locked = prefs.protectSettings, onClick = { openSettings() }, onMenu = null), dockSlot())
+        dock.addView(tile(tr("Alle Apps"), null, "⋯", locked = prefs.lockAllApps, size = size, onClick = { openDrawer() }, onMenu = { allAppsMenu() }), dockSlot(size, gap))
+        dock.addView(tile(tr("Einstellungen"), null, "⚙", locked = prefs.protectSettings, size = size, onClick = { openSettings() }, onMenu = null), dockSlot(size, gap))
         val index = shown.indexOf(focus).coerceAtLeast(0)
         if (drawer.visibility != View.VISIBLE) dock.getChildAt(index)?.requestFocus()
     }
@@ -1163,7 +1184,7 @@ class MainActivity : Activity() {
 
     // ---- Tiles ----
 
-    private fun appTile(app: AppEntry, inDock: Boolean) = tile(
+    private fun appTile(app: AppEntry, inDock: Boolean, size: Int = dp(96)) = tile(
         label = prefs.names[app.component] ?: app.label,
         icon = app.icon,
         glyph = null,
@@ -1171,10 +1192,14 @@ class MainActivity : Activity() {
         timed = app.pkg in prefs.timeWindows,
         onClick = { launch(app) },
         onMenu = { if (inDock) dockMenu(app) else drawerMenu(app) },
+        size = size,
     )
 
 
-    private fun tile(label: String, icon: Drawable?, glyph: String?, locked: Boolean, timed: Boolean = false, onClick: () -> Unit, onMenu: (() -> Unit)?): View {
+    /** A tile of [size] (normally 96 dp); icon and text shrink along with it. */
+    private fun tile(label: String, icon: Drawable?, glyph: String?, locked: Boolean, timed: Boolean = false, size: Int = dp(96), onClick: () -> Unit, onMenu: (() -> Unit)?): View {
+        val k = size / dp(96).toFloat()
+        val iconSize = (dp(46) * k).toInt()
         val t = FrameLayout(this).apply {
             isFocusable = true
             isClickable = true
@@ -1187,22 +1212,22 @@ class MainActivity : Activity() {
         }
         val image: View = if (icon != null) {
             ImageView(this).apply {
-                setImageBitmap(Ui.roundedIcon(icon, dp(46)))
+                setImageBitmap(Ui.roundedIcon(icon, iconSize))
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
         } else {
-            Ui.text(this, 28f).apply {
+            Ui.text(this, 28f * k).apply {
                 text = glyph
                 gravity = Gravity.CENTER
             }
         }
-        content.addView(image, LinearLayout.LayoutParams(dp(46), dp(46)))
-        content.addView(Ui.text(this, 12f).apply {
+        content.addView(image, LinearLayout.LayoutParams(iconSize, iconSize))
+        content.addView(Ui.text(this, (12f * k).coerceAtLeast(10.5f)).apply {
             text = label
             gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(0, dp(8), 0, 0)
+            setPadding(0, (dp(8) * k).toInt(), 0, 0)
         })
         t.addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         if (locked || timed) t.addView(Ui.text(this, 12f).apply { text = if (locked) "🔒" else "⏰" }, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
@@ -1227,7 +1252,7 @@ class MainActivity : Activity() {
         return t
     }
 
-    private fun dockSlot() = LinearLayout.LayoutParams(dp(96), dp(96)).apply { setMargins(dp(6), 0, dp(6), 0) }
+    private fun dockSlot(size: Int, gap: Int) = LinearLayout.LayoutParams(size, size).apply { setMargins(gap, 0, gap, 0) }
 
     private fun frame(gravity: Int) = FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, gravity)
 

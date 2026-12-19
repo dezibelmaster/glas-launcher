@@ -1,5 +1,28 @@
 [
  {
+  "version": "2.64",
+  "notes": {
+   "de": [
+    "Dock mit vielen Apps: Die Kacheln werden kleiner, damit mehr hineinpassen. Reicht der Platz trotzdem nicht, lässt sich das Dock seitlich durchblättern; ein weicher Rand zeigt, dass es weitergeht"
+   ],
+   "en": [
+    "Dock with many apps: the tiles get smaller so more fit in. If there still isn’t enough room, the dock scrolls sideways; a soft edge shows there is more"
+   ],
+   "fr": [
+    "Dock avec beaucoup d’applis : les vignettes deviennent plus petites pour en afficher davantage. S’il n’y a toujours pas assez de place, le dock défile sur le côté ; un bord estompé indique qu’il y a une suite"
+   ],
+   "es": [
+    "Dock con muchas apps: los iconos se hacen más pequeños para que quepan más. Si aun así no hay sitio, el dock se desplaza hacia los lados; un borde difuminado indica que hay más"
+   ],
+   "it": [
+    "Dock con molte app: i riquadri diventano più piccoli per farne stare di più. Se lo spazio non basta comunque, il dock scorre di lato; un bordo sfumato indica che c’è dell’altro"
+   ],
+   "nl": [
+    "Dock met veel apps: de tegels worden kleiner zodat er meer in passen. Is er dan nog te weinig ruimte, dan schuift het dock opzij; een zachte rand laat zien dat er meer is"
+   ]
+  }
+ },
+ {
   "version": "2.63",
   "notes": {
    "de": [
