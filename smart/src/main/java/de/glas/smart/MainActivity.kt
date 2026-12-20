@@ -38,6 +38,12 @@ object Repo {
         } catch (e: Exception) {
             emptyList()
         }
+        applyNames(store)
+    }
+
+    /** Names that are kept only in Glas Smart win over the cloud name. */
+    fun applyNames(store: Store) {
+        for (d in devices) store.alias(d.id)?.let { d.name = it }
     }
 
     fun save(store: Store) {
@@ -187,6 +193,7 @@ class MainActivity : Activity() {
             r.onSuccess { list ->
                 banner.visibility = View.GONE
                 Repo.merge(list)
+                Repo.applyNames(store)
                 Repo.save(store)
                 Widgets.updateAll(this)
                 render()
@@ -403,18 +410,20 @@ class MainActivity : Activity() {
         val fav = d.id in store.favourites
         val hidden = d.id in store.hidden
         val items = arrayOf(
+            "Umbenennen",
             if (fav) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen",
             if (hidden) "Wieder anzeigen" else "Ausblenden",
             "Einstellungen des Geräts",
         )
         AlertDialog.Builder(this).setTitle(d.name).setItems(items) { _, which ->
             when (which) {
-                0 -> store.toggleFavourite(d.id)
-                1 -> {
+                0 -> renameDevice(d) { render() }
+                1 -> store.toggleFavourite(d.id)
+                2 -> {
                     store.toggleHidden(d.id)
                     if (!hidden) toast("Ausgeblendet. Wieder anzeigen unter ⚙ Einstellungen.")
                 }
-                2 -> open(d)
+                3 -> open(d)
             }
             render()
         }.show()

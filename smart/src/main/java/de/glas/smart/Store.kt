@@ -52,6 +52,16 @@ class Store(ctx: Context) {
         get() = p.getBoolean("by_room", true)
         set(v) = p.edit().putBoolean("by_room", v).apply()
 
+    /** Names kept only in Glas Smart (see Names.kt). */
+    var localNames: Map<String, String>
+        get() = try {
+            val o = JSONObject(p.getString("local_names", "{}") ?: "{}")
+            o.keys().asSequence().associateWith { o.getString(it) }
+        } catch (e: Exception) {
+            emptyMap()
+        }
+        set(v) = p.edit().putString("local_names", JSONObject(v).toString()).apply()
+
     // ---- Cache, so the list shows up instantly and specifications are fetched only once ----
 
     fun saveDevices(json: String) = p.edit().putString("devices", json).apply()

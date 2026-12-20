@@ -59,6 +59,8 @@ class Tuya(private val clientId: String, private val secret: String, private val
                 "Der kostenlose Cloud-Dienst ist abgelaufen. Auf iot.tuya.com unter Cloud → Cloud Project → Cloud Services → IoT Core verlängern."
             e is TuyaException && e.code == 28841105 ->
                 "Dieser Dienst ist im Cloud-Projekt nicht freigeschaltet (Cloud → Projekt → Service API)."
+            e is TuyaException && e.code == 28841101 ->
+                "Dieser Dienst ist im Tuya-Projekt nicht abonniert (Cloud services)."
             e is TuyaException && e.code == 2008 -> "Das Gerät unterstützt diesen Befehl nicht."
             e is TuyaException && e.code == 2017 -> "Gerät ist offline."
             e is TuyaException -> "${e.message} (Code ${e.code})"
@@ -146,6 +148,88 @@ class Tuya(private val clientId: String, private val secret: String, private val
     fun hubConfig(uid: String) = call("POST", "/v2.0/open-iot-hub/access/config", body = JSONObject()
         .put("uid", uid).put("unique_id", UUID.randomUUID().toString()).put("link_type", "mqtt").put("topics", "ipc")
         .toString()) as JSONObject
+
+    // ---- Names ----
+
+    /** Renames the device in the Tuya cloud, so Smart Life shows the new name too. */
+    fun rename(id: String, name: String) {
+        call("PUT", "/v1.0/devices/$id", body = JSONObject().put("name", name).toString())
+    }
+
+    /** Names of the single outlets/buttons of a multi-switch device, e.g. switch_1 -> "Lampe". */
+    fun switchNames(id: String): Map<String, String> {
+        val r = call("GET", "/v1.0/devices/$id/multiple-names")
+        val arr = when (r) {
+            is JSONArray -> r
+            is JSONObject -> r.optJSONArray("list") ?: JSONArray()
+            else -> JSONArray()
+        }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            .associate { it.optString("identifier") to it.optString("name") }
+            .filter { it.key.isNotBlank() && it.value.isNotBlank() }
+    }
+
+    fun renameSwitch(id: String, code: String, name: String) {
+        call("PUT", "/v1.0/devices/$id/multiple-name",
+            body = JSONObject().put("identifier", code).put("name", name).toString())
+    }
+
+    // ---- Schedules: cloud timers that Tuya runs, so they fire with the phone off ("Device Timer" service) ----
+
+    data class Timer(
+        val id: String,
+        val time: String,
+        val loops: String,
+        val date: String,
+        val enabled: Boolean,
+        val functions: List<Pair<String, Any?>>,
+        val alias: String,
+    )
+
+    fun timers(id: String): List<Timer> {
+        val r = call("GET", "/v2.0/cloud/timer/device/$id")
+        val arr = when (r) {
+            is JSONArray -> r
+            is JSONObject -> r.optJSONArray("list") ?: r.optJSONArray("timers") ?: JSONArray()
+            else -> JSONArray()
+        }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { o ->
+            val fns = o.optJSONArray("functions") ?: JSONArray()
+            Timer(
+                id = o.opt("timer_id")?.toString() ?: o.opt("time_id")?.toString() ?: "",
+                time = o.optString("time"),
+                loops = o.optString("loops", "0000000").ifBlank { "0000000" },
+                date = o.optString("date"),
+                enabled = when (val e = o.opt("enable")) {
+                    is Boolean -> e
+                    is Number -> e.toInt() != 0
+                    else -> true
+                },
+                functions = (0 until fns.length()).mapNotNull { fns.optJSONObject(it) }
+                    .map { it.optString("code") to it.opt("value") },
+                alias = o.optString("alias_name"),
+            )
+        }.sortedBy { it.time }
+    }
+
+    /** [loops]: seven 0/1 digits, Sunday first; all zero = once, on [date] (yyyyMMdd). */
+    fun addTimer(id: String, time: String, loops: String, date: String?, functions: List<Pair<String, Any>>, alias: String) {
+        val fns = JSONArray()
+        for ((code, value) in functions) fns.put(JSONObject().put("code", code).put("value", value))
+        val body = JSONObject().put("alias_name", alias).put("time", time)
+            .put("timezone_id", java.util.TimeZone.getDefault().id).put("loops", loops).put("functions", fns)
+        if (date != null) body.put("date", date)
+        call("POST", "/v2.0/cloud/timer/device/$id", body = body.toString())
+    }
+
+    fun setTimerEnabled(id: String, timerId: String, enabled: Boolean) {
+        call("PUT", "/v2.0/cloud/timer/device/$id/state",
+            body = JSONObject().put("timer_id", timerId).put("enable", enabled).toString())
+    }
+
+    fun deleteTimer(id: String, timerId: String) {
+        call("DELETE", "/v2.0/cloud/timer/device/$id/batch", query = mapOf("timer_ids" to timerId))
+    }
 
     // ---- Homes, rooms, scenes (optional: need the Smart Home services of the project) ----
 

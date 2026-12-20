@@ -49,6 +49,11 @@ class DeviceActivity : Activity() {
         }
         device = d
         spec = Repo.spec(store, d.id)
+        if (d.switchCodes().isNotEmpty()) loadTimers()
+        // Outlet names of power strips, as set in Smart Life
+        if (d.switchCodes().size > 1 && d.id !in Names.switchNames) {
+            async({ store.api().switchNames(d.id) }) { r -> r.onSuccess { Names.switchNames[d.id] = it; render() } }
+        }
 
         val scroll = ScrollView(this)
         val outer = vertical().apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
@@ -132,6 +137,24 @@ class DeviceActivity : Activity() {
         sm.requestPinShortcut(info, null)
     }
 
+    private var timers: List<Tuya.Timer>? = null
+    private var timersError: String? = null
+
+    private fun loadTimers() {
+        val d = device
+        async({ store.api().timers(d.id) }) { r ->
+            r.onSuccess {
+                timers = it
+                timersError = null
+            }
+            r.onFailure {
+                timers = null
+                timersError = Schedules.explain(it)
+            }
+            render()
+        }
+    }
+
     private fun refreshStatus() {
         val d = device
         async({ store.api().status(d.id) }) { r ->
@@ -165,7 +188,10 @@ class DeviceActivity : Activity() {
             setOnClickListener { finish() }
         })
         val titles = vertical()
-        titles.addView(text(24f, face = light).apply { text = d.name })
+        titles.addView(text(24f, face = light).apply {
+            text = d.name + "  ✎"
+            setOnClickListener { renameDevice(d) { render() } }
+        })
         titles.addView(text(14f, if (d.online) MUTED else RED).apply {
             text = listOf(d.product.takeIf { it.isNotBlank() && it != d.name }, if (d.online) "Online" else "Offline")
                 .filterNotNull().joinToString(" · ")
@@ -187,9 +213,20 @@ class DeviceActivity : Activity() {
                 addView(pill("Alle aus", null) { send(*d.powerCommands(false).toTypedArray()) })
             }, matchWrap().margins(b = dp(6)))
             for (code in switches) {
-                list.addView(switchRow(Labels.name(code), d.bool(code) == true, enabled) { send(code to it) })
+                list.addView(switchRow(Names.switchLabel(store, d, code), d.bool(code) == true, enabled) { send(code to it) }.apply {
+                    // Long press: give this outlet its own name
+                    isLongClickable = true
+                    setOnLongClickListener { renameSwitch(d, code) { render() }; true }
+                })
             }
+            list.addView(text(12f, MUTED).apply { text = "Lange drücken zum Umbenennen" }, matchWrap().margins(t = dp(4)))
             root.addView(panel("Schalter", list), matchWrap().margins(b = dp(12)))
+        }
+
+        // Schedules: switch on/off at set times, run by Tuya
+        if (switches.isNotEmpty()) {
+            root.addView(panel("Zeitpläne", Schedules.view(this, d, timers, timersError, enabled) { loadTimers() }),
+                matchWrap().margins(b = dp(12)))
         }
 
         if (d.kind == Kind.LIGHT) lightControls(d, s, enabled)
