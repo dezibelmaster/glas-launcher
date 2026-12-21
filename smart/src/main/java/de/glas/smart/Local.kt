@@ -38,7 +38,10 @@ object TuyaLocal {
     private const val DP_QUERY = 10
     private const val CONTROL_NEW = 13
 
-    class Session(val socket: Socket, val version: String, val key: ByteArray, var seq: Int = 1)
+    class Session(val socket: Socket, val version: String, val key: ByteArray, var seq: Int = 1) {
+        /** What the device answered, in plain text, for the test report. */
+        val log = ArrayList<String>()
+    }
 
     private fun aes(key: ByteArray, mode: Int, data: ByteArray, pad: Boolean = true): ByteArray {
         val c = Cipher.getInstance(if (pad) "AES/ECB/PKCS5Padding" else "AES/ECB/NoPadding")
@@ -111,7 +114,7 @@ object TuyaLocal {
             s.getOutputStream().write(frame(1, DP_QUERY, aes(key, Cipher.ENCRYPT_MODE, json.toByteArray())))
             val (_, p) = read(s.getInputStream(), 0)
             val text = decode33(key, p)
-            if (text != null) return Session(s, "3.3", key, 2)
+            if (text != null) return Session(s, "3.3", key, 2).apply { log += "Abfrage → ${text.take(120)}" }
             s.close()
             reasons += "3.3: Antwort passt nicht zum Schlüssel"
         }.onFailure { reasons += "3.3: ${it.message ?: it.javaClass.simpleName}" }
@@ -160,8 +163,14 @@ object TuyaLocal {
         session.socket.soTimeout = 2500
         runCatching {
             repeat(frames) {
-                val (_, p) = read(session.socket.getInputStream(), if (session.version == "3.4") 32 else 0)
-                val text = (if (session.version == "3.4") decode34(session.key, p) else decode33(session.key, p)) ?: return@repeat
+                val (cmd, p) = read(session.socket.getInputStream(), if (session.version == "3.4") 32 else 0)
+                val text = (if (session.version == "3.4") decode34(session.key, p) else decode33(session.key, p))
+                session.log += "Befehl $cmd → " + when {
+                    p.isEmpty() -> "(leer, Quittung)"
+                    text == null -> "${p.size} Byte, nicht lesbar"
+                    else -> text.take(120)
+                }
+                if (text == null) return@repeat
                 val o = runCatching { JSONObject(text.substring(text.indexOf('{'))) }.getOrNull() ?: return@repeat
                 val d = o.optJSONObject("dps") ?: o.optJSONObject("data")?.optJSONObject("dps") ?: return@repeat
                 d.keys().forEach { k -> seen[k] = d.opt(k) }
@@ -303,6 +312,7 @@ object LocalStream {
                 for (batch in (100..255).chunked(26)) dps.putAll(TuyaLocal.read(session, d.id, batch))
                 if (dps.isNotEmpty()) log += "Datenpunkte: " + dps.entries.sortedBy { it.key.toIntOrNull() ?: 0 }
                     .joinToString(", ") { "${it.key}=${it.value.toString().take(12)}" }
+                if (dps.isEmpty()) log += "Datenpunkte: keine gemeldet"
                 if (dps["255"] == true) log += "ONVIF (255) ist bereits an"
                 else {
                     val back = TuyaLocal.set(session, d.id, mapOf("255" to true))
@@ -312,6 +322,8 @@ object LocalStream {
                         else -> " – Klingel meldet ${back["255"]}"
                     }
                 }
+                // Raw answers, to see why nothing is confirmed
+                if (session.log.isNotEmpty()) log += "Antworten der Klingel:\n" + session.log.take(12).joinToString("\n") { "  $it" }
             }
         }.onFailure { log += "Lokales Protokoll: ${it.message ?: it.javaClass.simpleName}" }
 
