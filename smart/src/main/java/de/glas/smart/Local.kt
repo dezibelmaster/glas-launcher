@@ -313,6 +313,35 @@ object LocalStream {
         }
         log += "Klingel erreichbar ✓"
         val key = runCatching { Store(ctx).api().localKey(d.id) }.getOrElse { return "Local Key nicht erhalten: ${Tuya.explain(it)}" }
+        // Tuya's own list of the doorbell's datapoints: is there an ONVIF switch at all?
+        val api = Store(ctx).api()
+        val model = runCatching { api.datapoints(d.id) }
+            .onFailure { log += "Datenmodell: ${Tuya.explain(it)}" }.getOrDefault(emptyMap())
+        if (model.isNotEmpty()) {
+            log += "Datenmodell: " + model.entries.joinToString(", ") { "${it.key} ${it.value}" }
+            val onvif = model.entries.firstOrNull { it.value.contains("onvif", true) }
+            log += when {
+                onvif != null -> "ONVIF-Schalter laut Tuya: ${onvif.key} (${onvif.value})"
+                255 in model -> "Datenpunkt 255: ${model[255]}"
+                else -> "Kein ONVIF-Datenpunkt im Datenmodell (255 fehlt)"
+            }
+        }
+        val onvifDp = model.entries.firstOrNull { it.value.contains("onvif", true) }?.key?.toString() ?: "255"
+
+        // Cross-check: does switching over the local connection work at all? Flip the status LED and look in the cloud
+        val ledDp = model.entries.firstOrNull { it.value == "basic_indicator" }?.key?.toString()
+        if (ledDp != null) runCatching {
+            val before = api.status(d.id)["basic_indicator"] as? Boolean ?: return@runCatching
+            TuyaLocal.open(host, d.id, key).socket.use { } // make sure a fresh connection is possible
+            val s1 = TuyaLocal.open(host, d.id, key)
+            s1.socket.use { TuyaLocal.set(s1, d.id, mapOf(ledDp to !before)) }
+            Thread.sleep(3000)
+            val after = api.status(d.id)["basic_indicator"] as? Boolean
+            log += if (after == !before) "Gegenprobe Statusleuchte: lokales Schalten wirkt ✓" else "Gegenprobe Statusleuchte: lokales Schalten wirkt nicht"
+            val s2 = TuyaLocal.open(host, d.id, key)
+            s2.socket.use { TuyaLocal.set(s2, d.id, mapOf(ledDp to before)) }
+        }.onFailure { log += "Gegenprobe: ${it.message ?: it.javaClass.simpleName}" }
+
         runCatching {
             val session = TuyaLocal.open(host, d.id, key)
             session.socket.use {
@@ -324,11 +353,11 @@ object LocalStream {
                 if (dps.isNotEmpty()) log += "Datenpunkte: " + dps.entries.sortedBy { it.key.toIntOrNull() ?: 0 }
                     .joinToString(", ") { "${it.key}=${it.value.toString().take(12)}" }
                 if (dps.isEmpty()) log += "Datenpunkte: keine gemeldet"
-                if (dps["255"] == true) log += "ONVIF (255) ist bereits an"
+                if (dps[onvifDp] == true) log += "ONVIF ($onvifDp) ist bereits an"
                 else {
-                    val back = TuyaLocal.set(session, d.id, mapOf("255" to true))
-                    val confirmed = back["255"] ?: TuyaLocal.read(session, d.id, listOf(255))["255"]
-                    log += "ONVIF (255) eingeschaltet" + when (confirmed) {
+                    val back = TuyaLocal.set(session, d.id, mapOf(onvifDp to true))
+                    val confirmed = back[onvifDp] ?: TuyaLocal.read(session, d.id, listOf(onvifDp.toInt()))[onvifDp]
+                    log += "ONVIF ($onvifDp) eingeschaltet" + when (confirmed) {
                         true -> " – bestätigt"
                         null -> " – keine Bestätigung"
                         else -> " – Klingel meldet $confirmed"

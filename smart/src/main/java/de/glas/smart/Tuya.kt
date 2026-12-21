@@ -135,6 +135,23 @@ class Tuya(private val clientId: String, private val secret: String, private val
     }
 
     /** Short-lived HLS address of a camera's live picture (cloud service "IoT Video Live Stream"). */
+    /** Datapoint numbers by code from the thing model (e.g. 101 -> "basic_indicator"), including ones the
+     *  specification leaves out. */
+    fun datapoints(id: String): Map<Int, String> {
+        val r = call("GET", "/v2.0/cloud/thing/$id/model") as JSONObject
+        val model = JSONObject(r.optString("model", "{}").ifBlank { "{}" })
+        val out = sortedMapOf<Int, String>()
+        val services = model.optJSONArray("services") ?: JSONArray()
+        for (i in 0 until services.length()) {
+            val props = services.optJSONObject(i)?.optJSONArray("properties") ?: continue
+            for (j in 0 until props.length()) {
+                val p = props.optJSONObject(j) ?: continue
+                out[p.optInt("abilityId")] = p.optString("code")
+            }
+        }
+        return out
+    }
+
     /** The device's local key, for Tuya's local protocol in the home network. */
     fun localKey(id: String): String {
         val r = call("GET", "/v1.0/devices/$id") as JSONObject
