@@ -24,54 +24,58 @@ import javax.crypto.spec.SecretKeySpec
  * protocol 3.3 with the device's local key (as the Home Assistant integration "ha_tuya_doorbell" does).
  */
 
-/** Minimal Tuya local protocol 3.3: set and read datapoints over TCP 6668, AES-128-ECB with the local key. */
+/**
+ * Minimal Tuya local protocol (as in tinytuya) to read and set datapoints over TCP 6668:
+ * 3.3 – AES-128-ECB with the local key, CRC32; 3.4 – session key negotiated first, HMAC-SHA256.
+ * Devices with a 22-character id ("device22", like LSC doorbells) answer the normal status query only with
+ * "data unvalid" – still encrypted with their key, which is enough to recognise them.
+ */
 object TuyaLocal {
+    private const val NEG_START = 3
+    private const val NEG_RESP = 4
+    private const val NEG_FINISH = 5
     private const val CONTROL = 7
     private const val DP_QUERY = 10
+    private const val CONTROL_NEW = 13
 
-    private fun aes(key: String, mode: Int, data: ByteArray): ByteArray {
-        val c = Cipher.getInstance("AES/ECB/PKCS5Padding")
-        c.init(mode, SecretKeySpec(key.toByteArray(Charsets.ISO_8859_1), "AES"))
+    class Session(val socket: Socket, val version: String, val key: ByteArray, var seq: Int = 1)
+
+    private fun aes(key: ByteArray, mode: Int, data: ByteArray, pad: Boolean = true): ByteArray {
+        val c = Cipher.getInstance(if (pad) "AES/ECB/PKCS5Padding" else "AES/ECB/NoPadding")
+        c.init(mode, SecretKeySpec(key, "AES"))
         return c.doFinal(data)
     }
 
-    private fun frame(seq: Int, cmd: Int, payload: ByteArray): ByteArray {
-        val out = ByteArrayOutputStream()
-        fun int(v: Int) = out.write(byteArrayOf((v shr 24).toByte(), (v shr 16).toByte(), (v shr 8).toByte(), v.toByte()))
-        int(0x000055AA)
-        int(seq)
-        int(cmd)
-        int(payload.size + 8)
-        out.write(payload)
-        val crc = CRC32().apply { update(out.toByteArray()) }.value.toInt()
-        int(crc)
-        int(0x0000AA55)
-        return out.toByteArray()
+    private fun hmac(key: ByteArray, data: ByteArray): ByteArray {
+        val m = javax.crypto.Mac.getInstance("HmacSHA256")
+        m.init(SecretKeySpec(key, "HmacSHA256"))
+        return m.doFinal(data)
     }
 
-    /** Reads one frame: (command, payload). */
-    private fun read(input: InputStream): Pair<Int, ByteArray> {
+    private fun int(v: Int) = byteArrayOf((v shr 24).toByte(), (v shr 16).toByte(), (v shr 8).toByte(), v.toByte())
+
+    /** 55AA frame; with [hmacKey] (3.4) a 32-byte HMAC instead of the CRC32. */
+    private fun frame(seq: Int, cmd: Int, payload: ByteArray, hmacKey: ByteArray? = null): ByteArray {
+        val endLen = if (hmacKey != null) 36 else 8
+        val head = int(0x000055AA) + int(seq) + int(cmd) + int(payload.size + endLen) + payload
+        val check = if (hmacKey != null) hmac(hmacKey, head) else int(CRC32().apply { update(head) }.value.toInt())
+        return head + check + int(0x0000AA55)
+    }
+
+    /** Reads one frame: (command, payload without return code, check and suffix). */
+    private fun read(input: InputStream, hmacLen: Int): Pair<Int, ByteArray> {
         val d = DataInputStream(input)
-        // Find the prefix 00 00 55 AA
         var window = 0
         while (window != 0x000055AA) window = (window shl 8) or d.readUnsignedByte()
         d.readInt() // sequence number
         val cmd = d.readInt()
         val len = d.readInt()
-        if (len < 8 || len > 65536) throw java.io.IOException("Ungültige Antwort")
+        if (len < 8 || len > 65536) throw java.io.IOException("ungültige Antwort")
         val body = ByteArray(len).also { d.readFully(it) }
-        return cmd to body.copyOfRange(0, len - 8) // without CRC and suffix
-    }
-
-    /** Decrypts a reply, which may start with a return code and/or the "3.3" header. */
-    private fun decode(key: String, payload: ByteArray): JSONObject? {
-        var p = payload
+        var p = body.copyOfRange(0, len - (if (hmacLen > 0) 36 else 8))
+        // Replies start with a 4-byte return code
         if (p.size >= 4 && p.size % 16 == 4) p = p.copyOfRange(4, p.size)
-        if (p.size >= 15 && String(p, 0, 3, Charsets.ISO_8859_1) == "3.3") p = p.copyOfRange(15, p.size)
-        if (p.isEmpty()) return null
-        val text = runCatching { String(aes(key, Cipher.DECRYPT_MODE, p), Charsets.UTF_8) }.getOrNull()
-            ?: String(p, Charsets.UTF_8)
-        return runCatching { JSONObject(text.substring(text.indexOf('{'))) }.getOrNull()
+        return cmd to p
     }
 
     private fun connect(host: String): Socket = Socket().apply {
@@ -79,38 +83,81 @@ object TuyaLocal {
         soTimeout = 4000
     }
 
-    /** Reads all datapoints the device reports. */
-    fun query(host: String, id: String, key: String): Map<String, Any?> {
-        connect(host).use { s ->
+    /** Decrypts a 3.3 reply (optional "3.3" header + AES); null if the key doesn't fit. */
+    private fun decode33(key: ByteArray, payload: ByteArray): String? {
+        var p = payload
+        if (p.size >= 15 && String(p, 0, 3, Charsets.ISO_8859_1).startsWith("3.")) p = p.copyOfRange(15, p.size)
+        if (p.isEmpty() || p.size % 16 != 0) return null
+        return runCatching { String(aes(key, Cipher.DECRYPT_MODE, p), Charsets.UTF_8) }.getOrNull()
+    }
+
+    /** Decrypts a 3.4 reply (AES over header and data). */
+    private fun decode34(key: ByteArray, payload: ByteArray): String? {
+        if (payload.isEmpty() || payload.size % 16 != 0) return null
+        var p = runCatching { aes(key, Cipher.DECRYPT_MODE, payload) }.getOrNull() ?: return null
+        if (p.size >= 15 && String(p, 0, 3, Charsets.ISO_8859_1).startsWith("3.")) p = p.copyOfRange(15, p.size)
+        return String(p, Charsets.UTF_8)
+    }
+
+    /** Opens a session: tries 3.3 (status query), then 3.4 (session key). Throws with a readable reason. */
+    fun open(host: String, id: String, localKey: String): Session {
+        val key = localKey.toByteArray(Charsets.ISO_8859_1)
+        val reasons = ArrayList<String>()
+        // 3.3: any reply that decrypts with this key proves it's the right device
+        runCatching {
+            val s = connect(host)
             val t = (System.currentTimeMillis() / 1000).toString()
             val json = JSONObject().put("gwId", id).put("devId", id).put("uid", id).put("t", t).toString()
             s.getOutputStream().write(frame(1, DP_QUERY, aes(key, Cipher.ENCRYPT_MODE, json.toByteArray())))
-            repeat(4) {
-                val (_, payload) = read(s.getInputStream())
-                val dps = decode(key, payload)?.optJSONObject("dps") ?: return@repeat
-                return dps.keys().asSequence().associateWith { dps.opt(it) }
-            }
-        }
-        throw java.io.IOException("Keine Antwort der Klingel")
+            val (_, p) = read(s.getInputStream(), 0)
+            val text = decode33(key, p)
+            if (text != null) return Session(s, "3.3", key, 2)
+            s.close()
+            reasons += "3.3: Antwort passt nicht zum Schlüssel"
+        }.onFailure { reasons += "3.3: ${it.message ?: it.javaClass.simpleName}" }
+        // 3.4: negotiate a session key
+        runCatching {
+            val s = connect(host)
+            val nonce = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+            s.getOutputStream().write(frame(1, NEG_START, aes(key, Cipher.ENCRYPT_MODE, nonce), key))
+            val (cmd, p) = read(s.getInputStream(), 32)
+            if (cmd != NEG_RESP) throw java.io.IOException("unerwartete Antwort $cmd")
+            val plain = aes(key, Cipher.DECRYPT_MODE, p)
+            if (plain.size < 48 || !hmac(key, nonce).contentEquals(plain.copyOfRange(16, 48))) throw java.io.IOException("Schlüssel passt nicht")
+            val remote = plain.copyOfRange(0, 16)
+            s.getOutputStream().write(frame(2, NEG_FINISH, aes(key, Cipher.ENCRYPT_MODE, hmac(key, remote)), key))
+            val xor = ByteArray(16) { (nonce[it].toInt() xor remote[it].toInt()).toByte() }
+            val session = aes(key, Cipher.ENCRYPT_MODE, xor, pad = false)
+            return Session(s, "3.4", session, 3)
+        }.onFailure { reasons += "3.4: ${it.message ?: it.javaClass.simpleName}" }
+        throw java.io.IOException(reasons.joinToString("; "))
     }
 
-    /** Sets datapoints, e.g. "255" to true. Returns what the device reported back, if anything. */
-    fun set(host: String, id: String, key: String, dps: Map<String, Any>): Map<String, Any?> {
-        connect(host).use { s ->
-            val t = (System.currentTimeMillis() / 1000).toString()
-            val json = JSONObject().put("devId", id).put("uid", id).put("t", t).put("dps", JSONObject(dps)).toString()
-            val enc = aes(key, Cipher.ENCRYPT_MODE, json.toByteArray())
-            val payload = "3.3".toByteArray() + ByteArray(12) + enc
-            s.getOutputStream().write(frame(2, CONTROL, payload))
-            val seen = HashMap<String, Any?>()
-            runCatching {
-                repeat(4) {
-                    val (_, p) = read(s.getInputStream())
-                    decode(key, p)?.optJSONObject("dps")?.let { d -> d.keys().forEach { k -> seen[k] = d.opt(k) } }
-                }
-            }
-            return seen
+    /** Sets datapoints, e.g. "255" to true. Returns the datapoints the device reported back. */
+    fun set(session: Session, id: String, dps: Map<String, Any>): Map<String, Any?> {
+        val s = session.socket
+        val t = System.currentTimeMillis() / 1000
+        val out = s.getOutputStream()
+        if (session.version == "3.4") {
+            val json = JSONObject().put("protocol", 5).put("t", t).put("data", JSONObject().put("dps", JSONObject(dps))).toString()
+            val payload = aes(session.key, Cipher.ENCRYPT_MODE, "3.4".toByteArray() + ByteArray(12) + json.toByteArray())
+            out.write(frame(session.seq++, CONTROL_NEW, payload, session.key))
+        } else {
+            val json = JSONObject().put("devId", id).put("uid", id).put("t", t.toString()).put("dps", JSONObject(dps)).toString()
+            val payload = "3.3".toByteArray() + ByteArray(12) + aes(session.key, Cipher.ENCRYPT_MODE, json.toByteArray())
+            out.write(frame(session.seq++, CONTROL, payload))
         }
+        val seen = HashMap<String, Any?>()
+        runCatching {
+            repeat(4) {
+                val (_, p) = read(s.getInputStream(), if (session.version == "3.4") 32 else 0)
+                val text = (if (session.version == "3.4") decode34(session.key, p) else decode33(session.key, p)) ?: return@repeat
+                val o = runCatching { JSONObject(text.substring(text.indexOf('{'))) }.getOrNull() ?: return@repeat
+                val d = o.optJSONObject("dps") ?: o.optJSONObject("data")?.optJSONObject("dps") ?: return@repeat
+                d.keys().forEach { k -> seen[k] = d.opt(k) }
+            }
+        }
+        return seen
     }
 }
 
@@ -187,6 +234,9 @@ object LocalStream {
      * Blocking: finds the doorbell in the network [prefix].1–254 – every device with Tuya's local port 6668 open
      * is asked for its datapoints with this doorbell's key, and only the doorbell itself can answer that.
      */
+    /** What the devices found in the last search answered, to show why none was the doorbell. */
+    var lastSearchReport = ""
+
     fun find(ctx: Context, d: Device, prefix: String, progress: (String) -> Unit): String? {
         val key = Store(ctx).api().localKey(d.id)
         val pool = java.util.concurrent.Executors.newFixedThreadPool(32)
@@ -194,8 +244,15 @@ object LocalStream {
             val open = (1..254).map { n ->
                 pool.submit<String?> { "$prefix.$n".takeIf { reachable(it, 6668, 1200) } }
             }.mapNotNull { it.get() }
-            progress("${open.size} Tuya-Geräte gefunden, prüfe …")
-            return open.firstOrNull { host -> runCatching { TuyaLocal.query(host, d.id, key).isNotEmpty() }.getOrDefault(false) }
+            progress("${open.size} Tuya-Gerät(e) gefunden: ${open.joinToString()}, prüfe …")
+            val reasons = ArrayList<String>()
+            for (host in open) {
+                val ok = runCatching { TuyaLocal.open(host, d.id, key).socket.close() }
+                if (ok.isSuccess) return host
+                reasons += "$host – ${ok.exceptionOrNull()?.message}"
+            }
+            lastSearchReport = reasons.joinToString("\n")
+            return null
         } finally {
             pool.shutdownNow()
         }
@@ -210,13 +267,13 @@ object LocalStream {
         log += "Klingel erreichbar ✓"
         val key = runCatching { Store(ctx).api().localKey(d.id) }.getOrElse { return "Local Key nicht erhalten: ${Tuya.explain(it)}" }
         runCatching {
-            val before = TuyaLocal.query(host, d.id, key)
-            log += "Lokales Protokoll ✓ (${before.size} Datenpunkte, ONVIF ${if (before["255"] == true) "an" else "aus"})"
-            if (before["255"] != true) {
-                TuyaLocal.set(host, d.id, key, mapOf("255" to true))
-                Thread.sleep(4000)
-                log += "ONVIF eingeschaltet"
+            val session = TuyaLocal.open(host, d.id, key)
+            session.socket.use {
+                log += "Lokales Protokoll ${session.version} ✓"
+                val back = TuyaLocal.set(session, d.id, mapOf("255" to true))
+                log += "ONVIF eingeschaltet" + (if (back["255"] == true) " (bestätigt)" else "")
             }
+            Thread.sleep(4000)
         }.onFailure { log += "Lokales Protokoll: ${it.message ?: it.javaClass.simpleName}" }
 
         for (port in ports) {
@@ -292,7 +349,8 @@ object LocalStream {
                 search.isEnabled = true
                 test.isEnabled = true
                 r.onSuccess { host ->
-                    if (host == null) report.text = "Keine Klingel in $prefix.x gefunden. Ist das VPN verbunden?"
+                    if (host == null) report.text = "Keine Klingel in $prefix.x gefunden. Ist das VPN verbunden?" +
+                        if (lastSearchReport.isNotEmpty()) "\n\nGeprüft:\n$lastSearchReport" else ""
                     else {
                         ip.setText(host)
                         report.text = "Klingel gefunden: $host ✓ – jetzt „Speichern und testen“ tippen."
