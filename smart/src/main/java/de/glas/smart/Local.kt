@@ -133,6 +133,44 @@ object TuyaLocal {
         throw java.io.IOException(reasons.joinToString("; "))
     }
 
+    /**
+     * Reads the given datapoints. 22-character-id devices only answer when asked for named datapoints
+     * (CONTROL_NEW with null values, as tinytuya does for "device22"); 3.4 devices answer DP_QUERY_NEW.
+     */
+    fun read(session: Session, id: String, dpIds: List<Int>): Map<String, Any?> {
+        val s = session.socket
+        val t = System.currentTimeMillis() / 1000
+        val out = s.getOutputStream()
+        if (session.version == "3.4") {
+            out.write(frame(session.seq++, 16, aes(session.key, Cipher.ENCRYPT_MODE, "{}".toByteArray()), session.key))
+        } else {
+            val dps = JSONObject()
+            for (dp in dpIds) dps.put(dp.toString(), JSONObject.NULL)
+            val json = JSONObject().put("devId", id).put("uid", id).put("t", t.toString()).put("dps", dps).toString()
+            val payload = "3.3".toByteArray() + ByteArray(12) + aes(session.key, Cipher.ENCRYPT_MODE, json.toByteArray())
+            out.write(frame(session.seq++, CONTROL_NEW, payload))
+        }
+        return collect(session, 2)
+    }
+
+    /** Reads replies for a moment and gathers every datapoint they report. */
+    private fun collect(session: Session, frames: Int): Map<String, Any?> {
+        val seen = HashMap<String, Any?>()
+        val old = session.socket.soTimeout
+        session.socket.soTimeout = 2500
+        runCatching {
+            repeat(frames) {
+                val (_, p) = read(session.socket.getInputStream(), if (session.version == "3.4") 32 else 0)
+                val text = (if (session.version == "3.4") decode34(session.key, p) else decode33(session.key, p)) ?: return@repeat
+                val o = runCatching { JSONObject(text.substring(text.indexOf('{'))) }.getOrNull() ?: return@repeat
+                val d = o.optJSONObject("dps") ?: o.optJSONObject("data")?.optJSONObject("dps") ?: return@repeat
+                d.keys().forEach { k -> seen[k] = d.opt(k) }
+            }
+        }
+        session.socket.soTimeout = old
+        return seen
+    }
+
     /** Sets datapoints, e.g. "255" to true. Returns the datapoints the device reported back. */
     fun set(session: Session, id: String, dps: Map<String, Any>): Map<String, Any?> {
         val s = session.socket
@@ -147,17 +185,7 @@ object TuyaLocal {
             val payload = "3.3".toByteArray() + ByteArray(12) + aes(session.key, Cipher.ENCRYPT_MODE, json.toByteArray())
             out.write(frame(session.seq++, CONTROL, payload))
         }
-        val seen = HashMap<String, Any?>()
-        runCatching {
-            repeat(4) {
-                val (_, p) = read(s.getInputStream(), if (session.version == "3.4") 32 else 0)
-                val text = (if (session.version == "3.4") decode34(session.key, p) else decode33(session.key, p)) ?: return@repeat
-                val o = runCatching { JSONObject(text.substring(text.indexOf('{'))) }.getOrNull() ?: return@repeat
-                val d = o.optJSONObject("dps") ?: o.optJSONObject("data")?.optJSONObject("dps") ?: return@repeat
-                d.keys().forEach { k -> seen[k] = d.opt(k) }
-            }
-        }
-        return seen
+        return collect(session, 4)
     }
 }
 
@@ -270,11 +298,26 @@ object LocalStream {
             val session = TuyaLocal.open(host, d.id, key)
             session.socket.use {
                 log += "Lokales Protokoll ${session.version} ✓"
-                val back = TuyaLocal.set(session, d.id, mapOf("255" to true))
-                log += "ONVIF eingeschaltet" + (if (back["255"] == true) " (bestätigt)" else "")
+                // Which datapoints this firmware has (in batches, the device answers only for those it knows)
+                val dps = LinkedHashMap<String, Any?>()
+                for (batch in (100..255).chunked(26)) dps.putAll(TuyaLocal.read(session, d.id, batch))
+                if (dps.isNotEmpty()) log += "Datenpunkte: " + dps.entries.sortedBy { it.key.toIntOrNull() ?: 0 }
+                    .joinToString(", ") { "${it.key}=${it.value.toString().take(12)}" }
+                if (dps["255"] == true) log += "ONVIF (255) ist bereits an"
+                else {
+                    val back = TuyaLocal.set(session, d.id, mapOf("255" to true))
+                    log += "ONVIF (255) eingeschaltet" + when (back["255"]) {
+                        true -> " – bestätigt"
+                        null -> " – keine Bestätigung"
+                        else -> " – Klingel meldet ${back["255"]}"
+                    }
+                }
             }
-            Thread.sleep(4000)
         }.onFailure { log += "Lokales Protokoll: ${it.message ?: it.javaClass.simpleName}" }
+
+        // The ONVIF service takes a while to come up after switching it on
+        val deadline = System.currentTimeMillis() + 40_000
+        while (System.currentTimeMillis() < deadline && ports.none { reachable(host, it, 1500) }) Thread.sleep(2000)
 
         for (port in ports) {
             if (!reachable(host, port, 2000)) {
@@ -328,7 +371,7 @@ object LocalStream {
         test.setOnClickListener {
             val host = ip.text.toString().trim()
             if (host.isEmpty()) return@setOnClickListener act.toast("Bitte die IP-Adresse der Klingel eintragen.")
-            report.text = "Teste … (bis zu einer Minute)"
+            report.text = "Teste … (bis zu zwei Minuten)"
             report.visibility = View.VISIBLE
             test.isEnabled = false
             async({ test(act, d, host) }) { r ->
