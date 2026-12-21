@@ -368,6 +368,14 @@ object LocalStream {
             }
         }.onFailure { log += "Lokales Protokoll: ${it.message ?: it.javaClass.simpleName}" }
 
+        // Second attempt on a fresh connection: right after other sessions the doorbell sometimes ignores commands
+        runCatching {
+            Thread.sleep(3000)
+            val again = TuyaLocal.open(host, d.id, key)
+            again.socket.use { TuyaLocal.set(again, d.id, mapOf(onvifDp to true)) }
+            log += "ONVIF ($onvifDp) ein zweites Mal gesendet" + if (again.log.any { "Quittung" in it }) " – quittiert" else " – ohne Quittung"
+        }
+
         // The ONVIF service takes a while to come up after switching it on
         val deadline = System.currentTimeMillis() + 40_000
         while (System.currentTimeMillis() < deadline && ports.none { reachable(host, it, 1500) }) Thread.sleep(2000)
@@ -391,6 +399,12 @@ object LocalStream {
             }
             log += "Port $port: keine passende Adresse/Anmeldung gefunden"
         }
+        // Which ports does the doorbell offer at all? (other Tuya cameras use e.g. 8899, 10554 or 8000 for video)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(16)
+        val candidates = listOf(80, 443, 554, 1935, 5000, 6667, 6668, 6669, 7070, 8000, 8080, 8081, 8443, 8554, 8888, 8899, 9000, 10554, 34567)
+        val openPorts = candidates.map { p -> pool.submit<Int?> { p.takeIf { reachable(host, p, 1500) } } }.mapNotNull { it.get() }
+        pool.shutdownNow()
+        log += "Offene Ports der Klingel: " + (openPorts.joinToString().ifEmpty { "keine" })
         save(ctx, d.id, host, "")
         return log.joinToString("\n")
     }
