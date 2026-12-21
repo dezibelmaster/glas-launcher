@@ -5,7 +5,7 @@
 Werbefreie Startseite für den TCL Google TV: Statusleiste mit Wetter, WLAN, Datum und Uhrzeit, wechselnde Hintergründe
 und Apps in einem Dock aus dunklem Milchglas.
 
-Aktuelle Versionen: **Glas Launcher 2.38**, **Glas Natur-Videos 1.2**, **Glas Smart 4.4** (Handy-App für Smart-Life-Geräte).
+Aktuelle Versionen: **Glas Launcher 2.38**, **Glas Natur-Videos 1.2**, **Glas Smart 4.5** (Handy-App für Smart-Life-Geräte).
 
 ![Startbildschirm mit Video-Hintergrund, Statusleiste und Dock](docs/screenshots/startbildschirm-video.jpg)
 
@@ -292,8 +292,9 @@ Sie ersetzt die Smart-Life-App im Alltag; zum Anlernen neuer Geräte bleibt Smar
   Wochentagen, auch einmalig, bei Steckdosenleisten pro Dose. Pausieren und Löschen in der Liste. Es sind Tuya-Cloud-
   Zeitpläne: Tuya schaltet auch, wenn das Handy aus ist. Braucht im Tuya-Projekt den kostenlosen Dienst „Device Timer“.
 - **Sperre (🔒):** bei Schaltern und Steckdosen. Gesperrt schaltet Tuya das Gerät sofort wieder aus, sobald es jemand
-  einschaltet, auch am Schalter an der Wand. Technisch eine Tuya-Automation („wenn an, dann aus“), die Glas Smart beim
-  ersten Sperren anlegt und danach nur ein- und ausschaltet. Braucht den Dienst „Smart Home Scene Linkage“.
+  einschaltet, auch am Schalter an der Wand. Bei Doppel- und Mehrfachschaltern jede Taste einzeln. Technisch je Taste
+  eine Tuya-Automation („wenn an, dann aus“), die Glas Smart beim ersten Sperren anlegt und danach nur ein- und
+  ausschaltet. Braucht den Dienst „Smart Home Scene Linkage“.
 - **Umbenennen:** Kachel lange drücken → „Umbenennen“, oder in der Gerätansicht auf den Namen (✎) tippen; einzelne
   Dosen einer Leiste lange drücken. Der Name wird in der Tuya-Cloud geändert und erscheint auch in Smart Life; lehnt
   Tuya ab, kann er nur in Glas Smart gelten.
@@ -321,8 +322,8 @@ Der kostenlose IoT-Core-Dienst läuft nach einer Weile ab und lässt sich unter 
 kostenlos verlängern; die App weist darauf hin. Zugangsdaten und Zwischenspeicher bleiben auf dem Handy
 (keine Android-Sicherung) und gehen nur an die Tuya-Cloud.
 
-Installieren: `GlasSmart-4.4.apk` aufs Handy kopieren und öffnen (Installation aus unbekannten Quellen erlauben), oder
-`adb install -r GlasSmart-4.4.apk`.
+Installieren: `GlasSmart-4.5.apk` aufs Handy kopieren und öffnen (Installation aus unbekannten Quellen erlauben), oder
+`adb install -r GlasSmart-4.5.apk`.
 
 ## Projectivy-Plugins
 
