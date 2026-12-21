@@ -231,6 +231,76 @@ class Tuya(private val clientId: String, private val secret: String, private val
         call("DELETE", "/v2.0/cloud/timer/device/$id/batch", query = mapOf("timer_ids" to timerId))
     }
 
+    // ---- Automations ("Smart Home Scene Linkage" service), used for the lock against the wall button ----
+
+    data class Automation(
+        val id: String,
+        val name: String,
+        val enabled: Boolean,
+        /** Devices whose state starts the automation, with the codes watched. */
+        val conditions: List<Pair<String, String>>,
+        /** Devices the automation switches, with code -> value. */
+        val actions: List<Pair<String, Map<String, Any?>>>,
+    )
+
+    fun automations(homeId: String): List<Automation> {
+        val r = call("GET", "/v1.0/homes/$homeId/automations")
+        val arr = when (r) {
+            is JSONArray -> r
+            is JSONObject -> r.optJSONArray("list") ?: JSONArray()
+            else -> JSONArray()
+        }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { o ->
+            val conds = o.optJSONArray("conditions") ?: JSONArray()
+            val acts = o.optJSONArray("actions") ?: JSONArray()
+            Automation(
+                id = o.optString("automation_id").ifBlank { o.optString("id") },
+                name = o.optString("name"),
+                enabled = o.optBoolean("enabled", o.optBoolean("enable", true)),
+                conditions = (0 until conds.length()).mapNotNull { conds.optJSONObject(it) }.map {
+                    it.optString("entity_id") to (it.optJSONObject("display")?.optString("code") ?: "")
+                },
+                actions = (0 until acts.length()).mapNotNull { acts.optJSONObject(it) }.map { a ->
+                    val p = a.optJSONObject("executor_property") ?: JSONObject()
+                    a.optString("entity_id") to p.keys().asSequence().associateWith { k -> p.opt(k) }
+                },
+            )
+        }
+    }
+
+    /** "When one of [codes] is switched on, switch all of them off": stops the wall button from working. */
+    fun createLock(homeId: String, deviceId: String, codes: List<String>, name: String): String {
+        val conds = JSONArray()
+        codes.forEachIndexed { i, code ->
+            conds.put(JSONObject().put("entity_type", 1).put("entity_id", deviceId).put("order_num", i + 1)
+                .put("display", JSONObject().put("code", code).put("operator", "==").put("value", true)))
+        }
+        val off = JSONObject()
+        for (code in codes) off.put(code, false)
+        val body = JSONObject()
+            .put("name", name)
+            .put("background", "https://images.tuyaeu.com/smart/rule/cover/bedroom.png")
+            .put("match_type", 1) // any condition
+            .put("conditions", conds)
+            .put("actions", JSONArray().put(JSONObject().put("action_executor", "dpIssue")
+                .put("entity_id", deviceId).put("executor_property", off)))
+        val r = call("POST", "/v1.0/homes/$homeId/automations", body = body.toString())
+        return when (r) {
+            is JSONObject -> r.optString("automation_id").ifBlank { r.optString("id") }
+            else -> r.toString()
+        }
+    }
+
+    /** Ids of the devices in a home. */
+    fun homeDeviceIds(homeId: String): Set<String> {
+        val arr = call("GET", "/v1.0/homes/$homeId/devices") as? JSONArray ?: return emptySet()
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("id") }.toSet()
+    }
+
+    fun setAutomationEnabled(homeId: String, automationId: String, enabled: Boolean) {
+        call("PUT", "/v1.0/homes/$homeId/automations/$automationId/actions/${if (enabled) "enable" else "disable"}", body = "")
+    }
+
     // ---- Homes, rooms, scenes (optional: need the Smart Home services of the project) ----
 
     data class Home(val id: String, val name: String)

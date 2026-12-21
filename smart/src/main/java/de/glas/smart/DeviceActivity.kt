@@ -49,7 +49,10 @@ class DeviceActivity : Activity() {
         }
         device = d
         spec = Repo.spec(store, d.id)
-        if (d.switchCodes().isNotEmpty()) loadTimers()
+        if (d.switchCodes().isNotEmpty()) {
+            loadTimers()
+            loadLock()
+        }
         // Outlet names of power strips, as set in Smart Life
         if (d.switchCodes().size > 1 && d.id !in Names.switchNames) {
             async({ store.api().switchNames(d.id) }) { r -> r.onSuccess { Names.switchNames[d.id] = it; render() } }
@@ -137,6 +140,16 @@ class DeviceActivity : Activity() {
         sm.requestPinShortcut(info, null)
     }
 
+    private var lockState: Locks.State = Locks.State.Loading
+
+    private fun loadLock() {
+        val d = device
+        async({ Locks.find(store, d) }) { r ->
+            lockState = r.getOrElse { Locks.State.Failed(Locks.explain(it)) }
+            render()
+        }
+    }
+
     private var timers: List<Tuya.Timer>? = null
     private var timersError: String? = null
 
@@ -221,6 +234,11 @@ class DeviceActivity : Activity() {
             }
             list.addView(text(12f, MUTED).apply { text = "Lange drücken zum Umbenennen" }, matchWrap().margins(t = dp(4)))
             root.addView(panel("Schalter", list), matchWrap().margins(b = dp(12)))
+        }
+
+        // Lock against the wall button (a Tuya automation that switches it straight off again)
+        if (switches.isNotEmpty()) {
+            root.addView(panel("Sperre", Locks.view(this, d, lockState) { loadLock() }), matchWrap().margins(b = dp(12)))
         }
 
         // Schedules: switch on/off at set times, run by Tuya

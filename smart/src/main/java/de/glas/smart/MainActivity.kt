@@ -370,7 +370,7 @@ class MainActivity : Activity() {
         card.addView(top, matchWrap())
 
         card.addView(text(16f, face = medium).apply {
-            text = (if (d.id in store.favourites) "★ " else "") + d.name
+            text = (if (d.id in store.favourites) "★ " else "") + (if (Locks.isLocked(store, d.id)) "🔒 " else "") + d.name
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         }, matchWrap().margins(t = dp(12)))
