@@ -183,6 +183,24 @@ object LocalStream {
     private val ports = listOf(8554, 554)
     private val paths = listOf("/Streaming/Channels/101", "/main", "/live/main", "/")
 
+    /**
+     * Blocking: finds the doorbell in the network [prefix].1–254 – every device with Tuya's local port 6668 open
+     * is asked for its datapoints with this doorbell's key, and only the doorbell itself can answer that.
+     */
+    fun find(ctx: Context, d: Device, prefix: String, progress: (String) -> Unit): String? {
+        val key = Store(ctx).api().localKey(d.id)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(32)
+        try {
+            val open = (1..254).map { n ->
+                pool.submit<String?> { "$prefix.$n".takeIf { reachable(it, 6668, 1200) } }
+            }.mapNotNull { it.get() }
+            progress("${open.size} Tuya-Geräte gefunden, prüfe …")
+            return open.firstOrNull { host -> runCatching { TuyaLocal.query(host, d.id, key).isNotEmpty() }.getOrDefault(false) }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
     /** Blocking: switches ONVIF on and looks for a working stream address. Returns a German report. */
     fun test(ctx: Context, d: Device, host: String): String {
         val log = ArrayList<String>()
@@ -228,7 +246,7 @@ object LocalStream {
         val box = act.vertical()
         box.addView(act.text(14f, MUTED).apply {
             text = "Über das VPN zu deinem Vater kann Glas Smart das HD-Bild direkt von der Klingel holen. " +
-                "Trage ihre IP-Adresse aus dem Speedport ein (Heimnetz → Geräte)."
+                "„Automatisch suchen“ findet ihre IP-Adresse im Heimnetz, oder du trägst sie selbst ein."
             setLineSpacing(0f, 1.15f)
         }, matchWrap().margins(b = act.dp(8)))
         val ip = EditText(act).apply {
@@ -261,7 +279,32 @@ object LocalStream {
                 report.text = r.getOrElse { it.message ?: it.javaClass.simpleName }
             }
         }
-        box.addView(test, wrap())
+        val search = act.pill("Automatisch suchen", null) {}
+        search.setOnClickListener {
+            // The network part of the entered address, or the Speedport's usual 192.168.2
+            val typed = ip.text.toString().trim()
+            val prefix = Regex("^(\\d+\\.\\d+\\.\\d+)\\.").find(typed)?.groupValues?.get(1) ?: "192.168.2"
+            report.text = "Suche die Klingel in $prefix.x … (etwa 10 Sekunden)"
+            report.visibility = View.VISIBLE
+            search.isEnabled = false
+            test.isEnabled = false
+            async({ find(act, d, prefix) { msg -> act.runOnUiThread { report.text = msg } } }) { r ->
+                search.isEnabled = true
+                test.isEnabled = true
+                r.onSuccess { host ->
+                    if (host == null) report.text = "Keine Klingel in $prefix.x gefunden. Ist das VPN verbunden?"
+                    else {
+                        ip.setText(host)
+                        report.text = "Klingel gefunden: $host ✓ – jetzt „Speichern und testen“ tippen."
+                    }
+                }
+                r.onFailure { report.text = Tuya.explain(it) }
+            }
+        }
+        val buttons = act.horizontal()
+        buttons.addView(search, wrap().margins(r = act.dp(8)))
+        buttons.addView(test, wrap())
+        box.addView(buttons, matchWrap())
         box.addView(report, matchWrap().margins(t = act.dp(10)))
         return box
     }
