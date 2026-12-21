@@ -130,6 +130,32 @@ class LiveView(ctx: Context, private val deviceId: String, private val fullscree
         rtcRefusals = 0
         attempt = 0
         notes.clear()
+        // Over the VPN (or at home): the doorbell's own HD stream, without the Tuya cloud
+        val local = LocalStream.url(context, deviceId)
+        if (local.isNotEmpty()) {
+            val uri = android.net.Uri.parse(local)
+            message.text = "Verbinde lokal …"
+            message.visibility = View.VISIBLE
+            async({ LocalStream.reachable(uri.host ?: "", if (uri.port > 0) uri.port else 554) }) { r ->
+                if (player != null || rtc != null || attempt != 0) return@async
+                if (r.getOrDefault(false)) {
+                    localMode = true
+                    play(local, "rtsp")
+                } else {
+                    onStatus?.invoke("Lokal nicht erreichbar (VPN aus?) – Bild kommt über die Cloud")
+                    startCloud()
+                }
+            }
+            return
+        }
+        startCloud()
+    }
+
+    /** True while the local stream is tried; a failure then falls back to the cloud. */
+    private var localMode = false
+
+    private fun startCloud() {
+        localMode = false
         val uid = Repo.find(deviceId)?.uid ?: ""
         if (uid.isNotEmpty()) startRtc(uid) else connect()
     }
@@ -305,6 +331,9 @@ class LiveView(ctx: Context, private val deviceId: String, private val fullscree
                 cancel(watchdog)
                 message.visibility = View.GONE
                 sound.visibility = View.VISIBLE
+                if (localMode) p.videoSize.let { v ->
+                    onStatus?.invoke("Bild: ${if (v.height > 0) "${v.width}×${v.height} " else ""}lokal über VPN")
+                }
             }
 
             override fun onPlaybackStateChanged(state: Int) {
@@ -346,6 +375,13 @@ class LiveView(ctx: Context, private val deviceId: String, private val fullscree
 
     /** This way didn't work: note why and try the next one, or show all reasons. */
     private fun failed(reason: String) {
+        if (localMode) {
+            notes += "Lokal: $reason"
+            release()
+            onStatus?.invoke("Lokales Bild: $reason – Bild kommt über die Cloud")
+            startCloud()
+            return
+        }
         notes += "${types[attempt].uppercase()}: $reason"
         release()
         attempt++
@@ -365,6 +401,11 @@ class LiveView(ctx: Context, private val deviceId: String, private val fullscree
     /** The picture ran and then the stream ended: get a fresh one, unless that keeps failing. */
     private fun newStream() {
         release()
+        if (localMode) {
+            if (++newStreams > 5) return failed("Stream endet immer wieder")
+            play(LocalStream.url(context, deviceId), "rtsp")
+            return
+        }
         if (++newStreams > 5) {
             failed("Stream endet immer wieder")
             return

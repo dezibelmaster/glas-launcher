@@ -5,7 +5,7 @@
 Werbefreie Startseite für den TCL Google TV: Statusleiste mit Wetter, WLAN, Datum und Uhrzeit, wechselnde Hintergründe
 und Apps in einem Dock aus dunklem Milchglas.
 
-Aktuelle Versionen: **Glas Launcher 2.38**, **Glas Natur-Videos 1.2**, **Glas Smart 4.5** (Handy-App für Smart-Life-Geräte).
+Aktuelle Versionen: **Glas Launcher 2.38**, **Glas Natur-Videos 1.2**, **Glas Smart 4.6** (Handy-App für Smart-Life-Geräte).
 
 ![Startbildschirm mit Video-Hintergrund, Statusleiste und Dock](docs/screenshots/startbildschirm-video.jpg)
 
@@ -298,6 +298,10 @@ Sie ersetzt die Smart-Life-App im Alltag; zum Anlernen neuer Geräte bleibt Smar
 - **Umbenennen:** Kachel lange drücken → „Umbenennen“, oder in der Gerätansicht auf den Namen (✎) tippen; einzelne
   Dosen einer Leiste lange drücken. Der Name wird in der Tuya-Cloud geändert und erscheint auch in Smart Life; lehnt
   Tuya ab, kann er nur in Glas Smart gelten.
+- **Lokales HD-Bild der LSC-Klingel (über VPN):** IP-Adresse der Klingel eintragen und „Speichern und testen“. Die
+  App schaltet über Tuyas lokales Protokoll (3.3, Local Key aus der Cloud) den versteckten ONVIF-Datenpunkt 255 ein
+  und sucht die RTSP-Adresse (z. B. Port 8554, `/Streaming/Channels/101`). Danach kommt das Bild direkt von der
+  Klingel, sobald sie erreichbar ist (VPN an), sonst wie bisher über die Cloud. Vorbild: ha_tuya_doorbell.
 - **Sensoren:** Temperatur, Luftfeuchtigkeit, Tür/Fenster, Bewegung, Wasser, Rauch, Batterie.
 - **Alles Weitere:** Die App liest die Funktionen jedes Geräts aus und bietet dafür Schalter, Regler und Auswahl an.
 - **Familie (👪 oben):** Mitglieder des Zuhauses wie in Smart Life sehen, per E-Mail oder Handynummer ihres
@@ -322,8 +326,8 @@ Der kostenlose IoT-Core-Dienst läuft nach einer Weile ab und lässt sich unter 
 kostenlos verlängern; die App weist darauf hin. Zugangsdaten und Zwischenspeicher bleiben auf dem Handy
 (keine Android-Sicherung) und gehen nur an die Tuya-Cloud.
 
-Installieren: `GlasSmart-4.5.apk` aufs Handy kopieren und öffnen (Installation aus unbekannten Quellen erlauben), oder
-`adb install -r GlasSmart-4.5.apk`.
+Installieren: `GlasSmart-4.6.apk` aufs Handy kopieren und öffnen (Installation aus unbekannten Quellen erlauben), oder
+`adb install -r GlasSmart-4.6.apk`.
 
 ## Projectivy-Plugins
 

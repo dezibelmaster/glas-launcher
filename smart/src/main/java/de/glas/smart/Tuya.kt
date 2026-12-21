@@ -135,6 +135,12 @@ class Tuya(private val clientId: String, private val secret: String, private val
     }
 
     /** Short-lived HLS address of a camera's live picture (cloud service "IoT Video Live Stream"). */
+    /** The device's local key, for Tuya's local protocol in the home network. */
+    fun localKey(id: String): String {
+        val r = call("GET", "/v1.0/devices/$id") as JSONObject
+        return r.optString("local_key").ifEmpty { throw TuyaException(-1, "Tuya liefert keinen Local Key") }
+    }
+
     fun streamUrl(id: String, type: String = "hls"): String {
         val r = call("POST", "/v1.0/devices/$id/stream/actions/allocate",
             body = JSONObject().put("type", type).toString()) as JSONObject

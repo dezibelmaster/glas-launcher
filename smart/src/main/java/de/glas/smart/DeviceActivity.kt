@@ -140,6 +140,9 @@ class DeviceActivity : Activity() {
         sm.requestPinShortcut(info, null)
     }
 
+    // Kept across redraws so typing and the test report survive the status refresh
+    private var localBox: View? = null
+
     private var lockState: Locks.State = Locks.State.Loading
 
     private fun loadLock() {
@@ -272,6 +275,12 @@ class DeviceActivity : Activity() {
             if (box.childCount > 0) root.addView(panel("Einstellungen", box), matchWrap().margins(t = dp(2), b = dp(12)))
         } else {
             root.addView(text(14f, MUTED).apply { text = "Lade Funktionen des Geräts …" }, matchWrap().margins(t = dp(8)))
+        }
+
+        if (d.isCamera) {
+            val box = localBox ?: LocalStream.view(this, d).also { localBox = it }
+            (box.parent as? android.view.ViewGroup)?.removeView(box)
+            root.addView(panel("Lokales HD-Bild (über VPN)", box), matchWrap().margins(t = dp(2), b = dp(12)))
         }
 
         root.addView(text(12f, 0x66F3F6FA).apply {
