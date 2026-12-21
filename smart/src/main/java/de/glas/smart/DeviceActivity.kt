@@ -277,7 +277,9 @@ class DeviceActivity : Activity() {
             root.addView(text(14f, MUTED).apply { text = "Lade Funktionen des Geräts …" }, matchWrap().margins(t = dp(8)))
         }
 
-        if (d.isCamera) {
+        // Local HD stream over VPN: tested on the LSC-Bell 8S (V300) – it has no local video service, so the section
+        // stays hidden for Tuya cameras. The code (Local.kt) is kept for cameras with RTSP, e.g. a Reolink later.
+        if (d.isCamera && LocalStream.SHOW_FOR_TUYA) {
             val box = localBox ?: LocalStream.view(this, d).also { localBox = it }
             (box.parent as? android.view.ViewGroup)?.removeView(box)
             root.addView(panel("Lokales HD-Bild (über VPN)", box), matchWrap().margins(t = dp(2), b = dp(12)))

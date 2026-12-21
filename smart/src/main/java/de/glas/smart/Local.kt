@@ -261,6 +261,9 @@ object RtspProbe {
 
 /** Settings and the test for the local stream, kept per camera. */
 object LocalStream {
+    /** LSC doorbells tested: no RTSP/ONVIF even with datapoint 255, so the section is hidden for Tuya cameras. */
+    const val SHOW_FOR_TUYA = false
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("glas_local", Context.MODE_PRIVATE)
     fun host(ctx: Context, id: String) = prefs(ctx).getString("host_$id", "") ?: ""
     fun url(ctx: Context, id: String) = prefs(ctx).getString("url_$id", "") ?: ""
