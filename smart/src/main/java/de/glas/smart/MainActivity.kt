@@ -73,6 +73,47 @@ object Repo {
         devices = fresh
     }
 
+    /** Called on the main thread whenever fresh states arrived; set by the visible screen. */
+    var onUpdate: (() -> Unit)? = null
+    var lastRefresh = 0L
+    private var refreshing = false
+    private val waiting = ArrayList<(Throwable?) -> Unit>()
+
+    /** Fetches all devices and their states; overlapping calls share one request. */
+    fun refreshAll(ctx: Context, done: ((Throwable?) -> Unit)? = null) {
+        done?.let { waiting += it }
+        if (refreshing) return
+        refreshing = true
+        val app = ctx.applicationContext
+        val store = Store(app)
+        async({ store.api().devices() }) { r ->
+            refreshing = false
+            lastRefresh = System.currentTimeMillis()
+            r.onSuccess { list ->
+                merge(list)
+                applyNames(store)
+                save(store)
+                Widgets.updateAll(app)
+                onUpdate?.invoke()
+            }
+            val calls = ArrayList(waiting)
+            waiting.clear()
+            for (c in calls) c(r.exceptionOrNull())
+        }
+    }
+
+    // After switching, look again: linked devices, automations and the lock change other devices a moment later
+    private var followCtx: Context? = null
+    private val followUp = Runnable { followCtx?.let { refreshAll(it) } }
+    private val followUpLate = Runnable { followCtx?.let { refreshAll(it) } }
+    fun followUp(ctx: Context) {
+        followCtx = ctx.applicationContext
+        cancel(followUp)
+        cancel(followUpLate)
+        later(2_500, followUp)
+        later(7_000, followUpLate)
+    }
+
     /** Sends commands with an instant local update; reverts and reports if the cloud refuses. */
     fun send(ctx: Context, d: Device, commands: List<Pair<String, Any>>, done: () -> Unit) {
         if (commands.isEmpty()) return
@@ -92,6 +133,7 @@ object Repo {
             r.onSuccess {
                 save(store)
                 Widgets.updateAll(ctx)
+                followUp(ctx)
             }
         }
     }
@@ -155,14 +197,17 @@ class MainActivity : Activity() {
         super.onResume()
         if (!::content.isInitialized) return
         visible = true
+        Repo.onUpdate = { if (visible) render() }
         render()
         cancel(auto)
-        later(30_000, auto)
+        // Coming back from a device: fetch at once if the last look is a few seconds old
+        if (System.currentTimeMillis() - Repo.lastRefresh > 4_000) refresh(full = false) else later(15_000, auto)
     }
 
     override fun onPause() {
         super.onPause()
         visible = false
+        if (Repo.onUpdate != null) Repo.onUpdate = null
         cancel(auto)
     }
 
@@ -183,24 +228,18 @@ class MainActivity : Activity() {
 
     private fun refresh(full: Boolean) {
         cancel(auto)
-        if (visible) later(30_000, auto)
+        if (visible) later(15_000, auto)
         if (loading) return
         loading = true
         if (Repo.devices.isEmpty()) subtitle.text = "Lade Geräte …"
-        val api = store.api()
-        async({ api.devices() }) { r ->
+        Repo.refreshAll(this) { err ->
             loading = false
-            r.onSuccess { list ->
+            if (err == null) {
                 banner.visibility = View.GONE
-                Repo.merge(list)
-                Repo.applyNames(store)
-                Repo.save(store)
-                Widgets.updateAll(this)
                 render()
                 loadSpecs()
                 if (full) loadRooms()
-            }
-            r.onFailure {
+            } else err.let {
                 banner.text = "⚠  ${Tuya.explain(it)}\nAntippen zum Wiederholen"
                 banner.visibility = View.VISIBLE
                 if (Repo.devices.isEmpty()) subtitle.text = "Keine Verbindung"

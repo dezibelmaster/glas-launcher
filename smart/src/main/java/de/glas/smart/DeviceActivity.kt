@@ -115,13 +115,26 @@ class DeviceActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (::device.isInitialized) later(10_000, poll)
+        if (::device.isInitialized) {
+            later(10_000, poll)
+            Repo.onUpdate = {
+                // The device list was replaced: follow this device's fresh entry
+                Repo.find(device.id)?.let { fresh ->
+                    if (fresh !== device) {
+                        if ((Repo.pendingUntil[fresh.id] ?: 0) > System.currentTimeMillis()) fresh.status.putAll(device.status)
+                        device = fresh
+                    }
+                }
+                if (device.status != shownStatus) render()
+            }
+        }
         live?.start()
     }
 
     override fun onPause() {
         super.onPause()
         cancel(poll)
+        Repo.onUpdate = null
         live?.stop()
     }
 
