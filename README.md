@@ -295,6 +295,10 @@ Sie ersetzt die Smart-Life-App im Alltag; zum Anlernen neuer Geräte bleibt Smar
   einschaltet, auch am Schalter an der Wand. Bei Doppel- und Mehrfachschaltern jede Taste einzeln. Technisch je Taste
   eine Tuya-Automation („wenn an, dann aus“), die Glas Smart beim ersten Sperren anlegt und danach nur ein- und
   ausschaltet. Braucht den Dienst „Smart Home Scene Linkage“.
+- **Verknüpfungen:** bei Schaltern und Steckdosen. Wird dieses Gerät (oder eine Taste) geschaltet, schaltet Tuya die
+  gewählten anderen Geräte mit: „ein- und ausschalten“, „nur einschalten“ oder „nur ausschalten“, wahlweise auch
+  umgekehrt. Funktioniert auch am Wandschalter. Technisch je Richtung eine Tuya-Automation; pausieren mit dem
+  Schalter, löschen mit ✕. Braucht ebenfalls „Smart Home Scene Linkage“.
 - **Umbenennen:** Kachel lange drücken → „Umbenennen“, oder in der Gerätansicht auf den Namen (✎) tippen; einzelne
   Dosen einer Leiste lange drücken. Der Name wird in der Tuya-Cloud geändert und erscheint auch in Smart Life; lehnt
   Tuya ab, kann er nur in Glas Smart gelten.

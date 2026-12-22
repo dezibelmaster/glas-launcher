@@ -52,6 +52,7 @@ class DeviceActivity : Activity() {
         if (d.switchCodes().isNotEmpty()) {
             loadTimers()
             loadLock()
+            loadLinks()
         }
         // Outlet names of power strips, as set in Smart Life
         if (d.switchCodes().size > 1 && d.id !in Names.switchNames) {
@@ -153,6 +154,16 @@ class DeviceActivity : Activity() {
         }
     }
 
+    private var linkState: Links.State = Links.State.Loading
+
+    private fun loadLinks() {
+        val d = device
+        async({ Links.find(store, d) }) { r ->
+            linkState = r.getOrElse { Links.State.Failed(Links.explain(it)) }
+            render()
+        }
+    }
+
     private var timers: List<Tuya.Timer>? = null
     private var timersError: String? = null
 
@@ -242,6 +253,11 @@ class DeviceActivity : Activity() {
         // Lock against the wall button (a Tuya automation that switches it straight off again)
         if (switches.isNotEmpty()) {
             root.addView(panel("Sperre", Locks.view(this, d, lockState) { loadLock() }), matchWrap().margins(b = dp(12)))
+        }
+
+        // Links: switch other devices along with this one, run by Tuya
+        if (switches.isNotEmpty()) {
+            root.addView(panel("Verknüpfungen", Links.view(this, d, linkState) { loadLinks() }), matchWrap().margins(b = dp(12)))
         }
 
         // Schedules: switch on/off at set times, run by Tuya

@@ -264,6 +264,8 @@ class Tuya(private val clientId: String, private val secret: String, private val
         val conditions: List<Pair<String, String>>,
         /** Devices the automation switches, with code -> value. */
         val actions: List<Pair<String, Map<String, Any?>>>,
+        /** The conditions with the value they wait for: device, code, value. */
+        val triggers: List<Triple<String, String, Any?>> = emptyList(),
     )
 
     fun automations(homeId: String): List<Automation> {
@@ -283,35 +285,60 @@ class Tuya(private val clientId: String, private val secret: String, private val
                 conditions = (0 until conds.length()).mapNotNull { conds.optJSONObject(it) }.map {
                     it.optString("entity_id") to (it.optJSONObject("display")?.optString("code") ?: "")
                 },
-                actions = (0 until acts.length()).mapNotNull { acts.optJSONObject(it) }.map { a ->
-                    val p = a.optJSONObject("executor_property") ?: JSONObject()
-                    a.optString("entity_id") to p.keys().asSequence().associateWith { k -> p.opt(k) }
+                actions = (0 until acts.length()).mapNotNull { acts.optJSONObject(it) }
+                    .filter { it.optString("action_executor", "dpIssue") == "dpIssue" }.map { a ->
+                        val p = a.optJSONObject("executor_property") ?: JSONObject()
+                        a.optString("entity_id") to p.keys().asSequence().associateWith { k -> p.opt(k) }
+                    },
+                triggers = (0 until conds.length()).mapNotNull { conds.optJSONObject(it) }.map {
+                    val disp = it.optJSONObject("display")
+                    Triple(it.optString("entity_id"), disp?.optString("code") ?: "", disp?.opt("value"))
                 },
             )
         }
     }
 
     /** "When one of [codes] is switched on, switch all of them off": stops the wall button from working. */
-    fun createLock(homeId: String, deviceId: String, codes: List<String>, name: String): String {
+    fun createLock(homeId: String, deviceId: String, codes: List<String>, name: String): String =
+        createAutomation(homeId, name, codes.map { Triple(deviceId, it, true) },
+            listOf(deviceId to codes.associateWith { false }))
+
+    /**
+     * An automation "when any of [conditions] (device, code, value) is reported, set [actions] (device -> code -> value)".
+     * Returns its id.
+     */
+    fun createAutomation(
+        homeId: String,
+        name: String,
+        conditions: List<Triple<String, String, Any>>,
+        actions: List<Pair<String, Map<String, Any>>>,
+    ): String {
         val conds = JSONArray()
-        codes.forEachIndexed { i, code ->
-            conds.put(JSONObject().put("entity_type", 1).put("entity_id", deviceId).put("order_num", i + 1)
-                .put("display", JSONObject().put("code", code).put("operator", "==").put("value", true)))
+        conditions.forEachIndexed { i, (dev, code, value) ->
+            conds.put(JSONObject().put("entity_type", 1).put("entity_id", dev).put("order_num", i + 1)
+                .put("display", JSONObject().put("code", code).put("operator", "==").put("value", value)))
         }
-        val off = JSONObject()
-        for (code in codes) off.put(code, false)
+        val acts = JSONArray()
+        for ((dev, props) in actions) {
+            val p = JSONObject()
+            props.forEach { (k, v) -> p.put(k, v) }
+            acts.put(JSONObject().put("action_executor", "dpIssue").put("entity_id", dev).put("executor_property", p))
+        }
         val body = JSONObject()
             .put("name", name)
             .put("background", "https://images.tuyaeu.com/smart/rule/cover/bedroom.png")
             .put("match_type", 1) // any condition
             .put("conditions", conds)
-            .put("actions", JSONArray().put(JSONObject().put("action_executor", "dpIssue")
-                .put("entity_id", deviceId).put("executor_property", off)))
+            .put("actions", acts)
         val r = call("POST", "/v1.0/homes/$homeId/automations", body = body.toString())
         return when (r) {
             is JSONObject -> r.optString("automation_id").ifBlank { r.optString("id") }
             else -> r.toString()
         }
+    }
+
+    fun deleteAutomation(homeId: String, automationId: String) {
+        call("DELETE", "/v1.0/homes/$homeId/automations/$automationId")
     }
 
     /** Ids of the devices in a home. */
