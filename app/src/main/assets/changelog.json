@@ -1,5 +1,28 @@
 [
  {
+  "version": "2.65",
+  "notes": {
+   "de": [
+    "Einstellen per Handy: Neuer Bereich „Apps installieren“. Eine APK-Datei auf dem Handy auswählen, der Glas Launcher installiert sie auf dem Fernseher. Mit Debugging (Port 5555 oder gekoppeltes kabelloses Debugging) ohne Nachfrage, sonst fragt der Fernseher einmal nach"
+   ],
+   "en": [
+    "Set up from phone: new section “Install apps”. Pick an APK file on the phone and Glas Launcher installs it on the TV. With debugging (port 5555 or paired wireless debugging) without asking, otherwise the TV asks once"
+   ],
+   "fr": [
+    "Réglages depuis le téléphone : nouvelle section « Installer des applis ». Choisissez un fichier APK sur le téléphone, Glas Launcher l’installe sur la TV. Avec le débogage (port 5555 ou débogage sans fil associé) sans rien demander, sinon la TV demande une fois"
+   ],
+   "es": [
+    "Ajustes desde el móvil: nueva sección «Instalar apps». Elige un archivo APK en el móvil y Glas Launcher lo instala en la TV. Con depuración (puerto 5555 o depuración inalámbrica vinculada) sin preguntar; si no, la TV pregunta una vez"
+   ],
+   "it": [
+    "Impostazioni dal telefono: nuova sezione «Installa app». Scegli un file APK sul telefono e Glas Launcher lo installa sulla TV. Con il debug (porta 5555 o debug wireless associato) senza chiedere, altrimenti la TV chiede una volta"
+   ],
+   "nl": [
+    "Instellen via telefoon: nieuw onderdeel ‘Apps installeren’. Kies een APK-bestand op de telefoon en Glas Launcher installeert het op de tv. Met foutopsporing (poort 5555 of gekoppelde draadloze foutopsporing) zonder te vragen, anders vraagt de tv het één keer"
+   ]
+  }
+ },
+ {
   "version": "2.64",
   "notes": {
    "de": [

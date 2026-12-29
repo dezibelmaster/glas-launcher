@@ -11,6 +11,7 @@ import de.glas.launcher.PhoneRemote.Response
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 
 /** What the phone page can read and change. Same rules as on the TV: the parental lock needs the PIN. */
@@ -57,6 +58,7 @@ object PhoneApi {
             "POST /api/browser" -> json(BrowserRemote.command(ctx, JSONObject(req.text())) { runCatching { requirePin(prefs, req) }.isSuccess })
             "GET /api/backup" -> { requirePin(prefs, req); backup(ctx) }
             "POST /api/restore" -> { requirePin(prefs, req); restore(ctx, req.text()); ok() }
+            "POST /api/apk" -> { requirePin(prefs, req); installApk(ctx, req) }
             "POST /api/adb/pair" -> { requirePin(prefs, req); pair(ctx, JSONObject(req.text())); ok() }
             else -> error(404, "Not found")
         }
@@ -126,6 +128,7 @@ object PhoneApi {
         o.put("freeSpace", freeSpace())
         o.put("adbWireless", WirelessDebugging.available())
         o.put("adbPaired", WirelessDebugging.paired(ctx))
+        o.put("adbOn", runCatching { android.provider.Settings.Global.getInt(ctx.contentResolver, android.provider.Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false))
         return o
     }
 
@@ -382,6 +385,81 @@ object PhoneApi {
             prefs.background = "weather"
         }
         PhoneRemote.changed()
+    }
+
+    // ---- Installing apps ----
+
+    /**
+     * Takes an APK from the phone and installs it: through debugging without a question if the
+     * launcher may, otherwise with Android's installer, which asks on the TV.
+     */
+    private fun installApk(ctx: Context, req: Request): Response {
+        val name = req.query["name"] ?: ""
+        if (!name.endsWith(".apk", ignoreCase = true)) bad(tr("Nur APK-Dateien gehen"))
+        val length = req.length
+        if (length <= 0) bad(tr("Die Datei ist leer"))
+        val dir = PluginStore.apkDir(ctx)
+        val free = runCatching { StatFs(dir.path).availableBytes }.getOrDefault(0L)
+        if (length * 3 + 100_000_000L > free) {
+            throw HttpError(507, tr("Auf dem Fernseher ist nicht genug Platz frei ({0} MB)", free / 1_000_000))
+        }
+        val file = File(dir, "phone-${System.currentTimeMillis()}.apk")
+        try {
+            file.outputStream().use { out ->
+                val buf = ByteArray(256 * 1024)
+                var left = length
+                while (left > 0) {
+                    val n = req.input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                    if (n < 0) throw IOException(tr("Die Übertragung wurde abgebrochen"))
+                    out.write(buf, 0, n)
+                    left -= n
+                }
+            }
+        } catch (e: IOException) {
+            file.delete()
+            throw e
+        }
+        val pm = ctx.packageManager
+        val info = pm.getPackageArchiveInfo(file.path, 0)
+        if (info == null) {
+            file.delete()
+            bad(tr("„{0}“ ist keine gültige APK-Datei", name))
+        }
+        val label = info.applicationInfo?.let { app ->
+            app.sourceDir = file.path
+            app.publicSourceDir = file.path
+            runCatching { app.loadLabel(pm).toString() }.getOrNull()
+        }?.takeIf { it.isNotBlank() } ?: info.packageName
+        val reply = JSONObject().put("ok", true).put("label", label)
+
+        if (info.packageName == ctx.packageName) {
+            // A new Glas Launcher: installing it ends this process, so answer first
+            Thread {
+                Thread.sleep(500)
+                if (TvShell.install(ctx, file) != GoogleTv.Result.Done) PluginStore.openInstaller(ctx, file)
+            }.start()
+            return json(reply.put("status", "self")
+                .put("message", tr("Der Glas Launcher wird aktualisiert. Falls am Fernseher eine Frage erscheint, bitte bestätigen.")))
+        }
+
+        when (val r = TvShell.install(ctx, file)) {
+            GoogleTv.Result.Done -> {
+                file.delete()
+                synchronized(this) { appsTime = 0L }
+                PhoneRemote.changed()
+                return json(reply.put("status", "installed").put("message", tr("„{0}“ ist installiert.", label)))
+            }
+            // The TV itself refused the app (too old, wrong device, other signature): the installer would too
+            is GoogleTv.Result.Failed -> if (r.reason.contains("INSTALL_FAILED") || r.reason.contains("INSTALL_PARSE")) {
+                file.delete()
+                bad(tr("Der Fernseher hat „{0}“ abgelehnt ({1})", label, r.reason.substringAfter('[').substringBefore(']').trim()))
+            }
+            else -> {}
+        }
+        val opened = PluginStore.openInstaller(ctx, file)
+        if (opened.isFailure) bad(tr("Der Installer lässt sich nicht öffnen"))
+        return json(reply.put("status", "confirm")
+            .put("message", tr("Bitte am Fernseher mit der Fernbedienung bestätigen, dass „{0}“ installiert werden darf.", label)))
     }
 
     // ---- Backup ----

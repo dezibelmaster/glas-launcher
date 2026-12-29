@@ -129,21 +129,31 @@ object PluginStore {
                     return@post
                 }
                 ctx.toast(tr("Heruntergeladen ({0}). Der Installer öffnet sich …", Memory.mb(file.length())))
-                val uri = Uri.parse("content://${ctx.packageName}.apk/${file.name}")
-                fun installer(action: String) = Intent(action)
-                    .setDataAndType(uri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                @Suppress("DEPRECATION")
-                runCatching { ctx.startActivity(installer(Intent.ACTION_VIEW)) }
-                    .recoverCatching { ctx.startActivity(installer(Intent.ACTION_INSTALL_PACKAGE)) }
-                    .onFailure { ctx.toast(tr("Der Installer lässt sich nicht öffnen") + " (${it.javaClass.simpleName})") }
+                openInstaller(ctx, file).onFailure { ctx.toast(tr("Der Installer lässt sich nicht öffnen") + " (${it.javaClass.simpleName})") }
             }
         }.start()
     }
 
-    private fun download(ctx: Context, url: String, name: String): File {
+    /** Android's installer for an APK in [apkDir], which asks on the TV before it installs. */
+    fun openInstaller(ctx: Context, file: File): Result<Unit> {
+        val uri = Uri.parse("content://${ctx.packageName}.apk/${file.name}")
+        fun installer(action: String) = Intent(action)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        @Suppress("DEPRECATION")
+        return runCatching { ctx.startActivity(installer(Intent.ACTION_VIEW)) }
+            .recoverCatching { ctx.startActivity(installer(Intent.ACTION_INSTALL_PACKAGE)) }
+    }
+
+    /** Where APKs wait for the installer; [ApkProvider] hands them out from here. Emptied each time. */
+    fun apkDir(ctx: Context): File {
         val dir = File(ctx.cacheDir, "apk").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
+        return dir
+    }
+
+    private fun download(ctx: Context, url: String, name: String): File {
+        val dir = apkDir(ctx)
         val file = File(dir, name)
         val conn = open(url)
         conn.inputStream.use { input -> file.outputStream().use { input.copyTo(it, 64 * 1024) } }

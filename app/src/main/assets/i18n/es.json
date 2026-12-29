@@ -610,5 +610,17 @@
  "Koppeln": "Vincular",
  "Der Glas Launcher ist gekoppelt, findet das kabellose Debugging aber gerade nicht. Schalte es unter Einstellungen → System → Entwickleroptionen → „Kabelloses Debugging“ wieder ein (der Fernseher muss im WLAN sein) und versuche es noch einmal.": "Glas Launcher está vinculado, pero ahora no encuentra la depuración inalámbrica. Vuelve a activarla en Ajustes → Sistema → Opciones para desarrolladores → «Depuración inalámbrica» (el televisor debe estar en wifi) e inténtalo de nuevo.",
  "Nicht gekoppelt": "No vinculado",
- "Der Glas Launcher ist gekoppelt.": "Glas Launcher está vinculado."
+ "Der Glas Launcher ist gekoppelt.": "Glas Launcher está vinculado.",
+ "Apps installieren": "Instalar apps",
+ "APK vom Handy installieren": "Instalar APK desde el móvil",
+ "Am Fernseher erscheint danach eine Frage, ob die App installiert werden darf. Beim ersten Mal muss der Glas Launcher dort das Installieren von Apps erlauben.": "Después, la TV pregunta si se puede instalar la app. La primera vez hay que permitir allí que Glas Launcher instale apps.",
+ "Der Glas Launcher installiert die App über Debugging ohne Nachfrage. Klappt das nicht, fragt der Fernseher.": "Glas Launcher instala la app mediante depuración sin preguntar. Si no funciona, pregunta la TV.",
+ "Nur APK-Dateien gehen": "Solo se admiten archivos APK",
+ "Wird hochgeladen …": "Subiendo …",
+ "Wird installiert …": "Instalando …",
+ "Bitte am Fernseher mit der Fernbedienung bestätigen, dass „{0}“ installiert werden darf.": "Confirma en la TV con el mando que se puede instalar «{0}».",
+ "Der Fernseher hat „{0}“ abgelehnt ({1})": "La TV ha rechazado «{0}» ({1})",
+ "Der Glas Launcher wird aktualisiert. Falls am Fernseher eine Frage erscheint, bitte bestätigen.": "Glas Launcher se está actualizando. Si la TV hace una pregunta, confírmala.",
+ "„{0}“ ist installiert.": "«{0}» está instalada.",
+ "„{0}“ ist keine gültige APK-Datei": "«{0}» no es un archivo APK válido"
 }

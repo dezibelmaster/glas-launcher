@@ -85,6 +85,29 @@ object TvShell {
         }
     }
 
+    /**
+     * Installs [apk] through debugging, without the installer's question on the TV. Waits only
+     * briefly for the debugging question, because a person on the phone is waiting.
+     */
+    fun install(ctx: Context, apk: File): GoogleTv.Result {
+        if (Build.VERSION.SDK_INT < 26) return GoogleTv.Result.NoDebugging
+        val dir = File(ctx.filesDir, "adb").apply { mkdirs() }
+        val private = File(dir, "adbkey")
+        val public = File(dir, "adbkey.pub")
+        return try {
+            if (!private.exists() || !public.exists()) AdbKeyPair.generate(private, public)
+            val keys = AdbKeyPair.read(private, public)
+            Dadb.create("127.0.0.1", 5555, keys, 5_000, 20_000).use { adb -> adb.install(apk, "-r") }
+            GoogleTv.Result.Done
+        } catch (e: ConnectException) {
+            WirelessDebugging.install(ctx, apk) ?: GoogleTv.Result.NoDebugging
+        } catch (e: SocketTimeoutException) {
+            GoogleTv.Result.NotAllowed
+        } catch (e: Exception) {
+            GoogleTv.Result.Failed(e.message ?: e.javaClass.simpleName)
+        }
+    }
+
     /** Whether USB or wireless debugging is switched on in the developer options. */
     private fun debuggingOn(ctx: Context): Boolean {
         fun on(key: String) = runCatching { android.provider.Settings.Global.getInt(ctx.contentResolver, key, 0) == 1 }.getOrDefault(false)

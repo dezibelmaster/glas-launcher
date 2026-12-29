@@ -120,9 +120,11 @@ class AdbWirelessTest {
         assertEquals(m[0] xor -1, b.getInt(20))
         val data = ByteArray(m[3]).also { d.readFully(it) }
         lastData = String(data)
+        lastBytes = data
         return m
     }
     private var lastData = ""
+    private var lastBytes = ByteArray(0)
 
     @Test fun shellOverTls() {
         val tv = identity(); val me = identity()
@@ -161,6 +163,51 @@ class AdbWirelessTest {
             }
             t.join()
             assertEquals("shell:pm disable-user --user 0 x ; echo __glas_exit:\$?\u0000", command)
+        }
+    }
+
+    @Test fun shellWithInput() {
+        val tv = identity(); val me = identity()
+        val apk = ByteArray(200_000) { (it * 31 + 7).toByte() }
+        ServerSocket(0).use { server ->
+            var command = ""
+            val got = java.io.ByteArrayOutputStream()
+            val t = thread {
+                server.accept().use { plain ->
+                    receive(plain.getInputStream())
+                    send(plain.getOutputStream(), 0x534c5453, 0x01000000, 0)
+                    receive(plain.getInputStream())
+                    val ssl = tv.sslContext(provider).socketFactory.createSocket(plain, "127.0.0.1", plain.port, true) as SSLSocket
+                    ssl.useClientMode = false
+                    ssl.needClientAuth = true
+                    ssl.startHandshake()
+                    val i = ssl.inputStream; val o = ssl.outputStream
+                    send(o, 0x4e584e43, 0x01000001, 1 shl 20, "device::\u0000".toByteArray())
+                    val open = receive(i)
+                    command = lastData
+                    send(o, 0x59414b4f, 77, open[1])
+                    // The command's input arrives in pieces, each one confirmed
+                    while (got.size() < apk.size) {
+                        val m = receive(i)
+                        assertEquals(0x45545257, m[0])
+                        assertEquals(77, m[2])
+                        got.write(lastBytes)
+                        send(o, 0x59414b4f, 77, open[1])
+                    }
+                    send(o, 0x45545257, 77, open[1], "Success\n__glas_exit:0\n".toByteArray())
+                    assertEquals(0x59414b4f, receive(i)[0])
+                    send(o, 0x45534c43, 77, open[1])
+                    assertEquals(0x45534c43, receive(i)[0])
+                }
+            }
+            AdbWireless.Session.open("127.0.0.1", server.localPort, me, provider).use { s ->
+                val (code, out) = s.shell("cmd package install -r -S ${apk.size}", apk.inputStream(), apk.size.toLong())
+                assertEquals(0, code)
+                assertEquals("Success\n", out)
+            }
+            t.join()
+            assertEquals("shell:cmd package install -r -S ${apk.size} ; echo __glas_exit:\$?\u0000", command)
+            assertTrue(apk.contentEquals(got.toByteArray()))
         }
     }
 

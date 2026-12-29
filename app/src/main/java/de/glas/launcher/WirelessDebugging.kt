@@ -99,7 +99,25 @@ object WirelessDebugging {
      * Runs the commands over wireless debugging. Null if the launcher isn't paired; then the caller
      * explains how to pair.
      */
-    fun shell(ctx: Context, commands: List<String>): GoogleTv.Result? {
+    fun shell(ctx: Context, commands: List<String>): GoogleTv.Result? = session(ctx) { s ->
+        for (command in commands) {
+            val (code, out) = s.shell(command)
+            if (code != 0) return@session GoogleTv.Result.Failed(out.trim().ifBlank { "Fehler $code" })
+        }
+        GoogleTv.Result.Done
+    }
+
+    /** Installs [apk] without a question on the TV. Null if the launcher isn't paired. */
+    fun install(ctx: Context, apk: File): GoogleTv.Result? = session(ctx) { s ->
+        val (code, out) = apk.inputStream().use {
+            s.shell("cmd package install -r -S ${apk.length()}", it, apk.length(), timeout = 180_000)
+        }
+        if (code == 0 && out.contains("Success")) GoogleTv.Result.Done
+        else GoogleTv.Result.Failed(out.trim().ifBlank { "Fehler $code" })
+    }
+
+    /** Opens a connection to wireless debugging, switching it on first if it is off and the launcher may. */
+    private fun session(ctx: Context, block: (AdbWireless.Session) -> GoogleTv.Result): GoogleTv.Result? {
         if (!paired(ctx)) return null
         val prefs = Prefs(ctx)
         if (!wirelessOn(ctx)) {
@@ -111,13 +129,7 @@ object WirelessDebugging {
         }
         val port = connectPort(ctx) ?: return GoogleTv.Result.WirelessOff
         return try {
-            AdbWireless.Session.open(LOOPBACK, port, identity(ctx)).use { s ->
-                for (command in commands) {
-                    val (code, out) = s.shell(command)
-                    if (code != 0) return GoogleTv.Result.Failed(out.trim().ifBlank { "Fehler $code" })
-                }
-            }
-            GoogleTv.Result.Done
+            AdbWireless.Session.open(LOOPBACK, port, identity(ctx)).use(block)
         } catch (e: SSLException) {
             // The TV no longer knows the launcher (pairing removed, or another network)
             prefs.adbPaired = false

@@ -465,6 +465,57 @@ function languageCard() {
     }, t('Gespeichert'))));
 }
 
+function installCard() {
+  const locked = S.hasPin && !LOCK;
+  const progress = h('div');
+  const input = h('input', { type: 'file', accept: '.apk,application/vnd.android.package-archive', hidden: true, onchange: e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) installApk(f, progress);
+  } });
+  return section(t('Apps installieren'),
+    locked ? h('p', { class: 'note', style: 'margin-top:0' }, t('Erst oben bei der Kindersicherung den PIN eingeben.')) : null,
+    h('label', { class: 'button primary full', style: locked ? 'opacity:.4;pointer-events:none' : '' }, input, '＋ ' + t('APK vom Handy installieren')),
+    progress,
+    h('p', { class: 'note' }, S.adbPaired || S.adbOn
+      ? t('Der Glas Launcher installiert die App über Debugging ohne Nachfrage. Klappt das nicht, fragt der Fernseher.')
+      : t('Am Fernseher erscheint danach eine Frage, ob die App installiert werden darf. Beim ersten Mal muss der Glas Launcher dort das Installieren von Apps erlauben.')));
+}
+
+async function installApk(file, box) {
+  if (!/\.apk$/i.test(file.name)) { toast(t('Nur APK-Dateien gehen'), true); return; }
+  const bar = h('div');
+  const status = h('div', { class: 'note', style: 'margin-top:2px' }, t('Wird hochgeladen …'));
+  box.replaceChildren(h('div', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 'name' }, file.name), h('div', { class: 'bar' }, bar), status)));
+  try {
+    const r = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/apk?name=' + encodeURIComponent(file.name));
+      xhr.setRequestHeader('X-Glas-Key', KEY);
+      if (PIN) xhr.setRequestHeader('X-Glas-Pin', PIN);
+      xhr.upload.onprogress = e => {
+        if (!e.lengthComputable) return;
+        bar.style.width = (100 * e.loaded / e.total) + '%';
+        if (e.loaded >= e.total) status.textContent = t('Wird installiert …');
+      };
+      xhr.onload = () => {
+        let data = {};
+        try { data = JSON.parse(xhr.responseText); } catch (e) { /* empty */ }
+        xhr.status === 200 ? resolve(data) : reject(new Error(data.error || xhr.statusText));
+      };
+      xhr.onerror = () => reject(new Error(t('Keine Verbindung zum Fernseher. Ist das Handy im selben WLAN?')));
+      xhr.send(file);
+    });
+    bar.style.width = '100%';
+    status.textContent = r.message;
+    toast(r.message);
+    if (r.status === 'installed') await load().catch(() => {});
+  } catch (e) {
+    status.textContent = e.message;
+    toast(e.message, true);
+  }
+}
+
 function adbCard() {
   if (!S.adbWireless) return '';
   const locked = S.hasPin && !LOCK;
@@ -714,7 +765,7 @@ function render() {
     h('h1', {}, 'Glas Launcher'),
     h('div', { class: 'sub' }, S.tv + ' · ' + t('Version {0}', S.version)),
     tabs(),
-    backgroundCard(), mediaCard(), dockCard(), weatherCard(), saverCard(), lockCard(), languageCard(), adbCard(), backupCard(),
+    backgroundCard(), mediaCard(), dockCard(), weatherCard(), saverCard(), lockCard(), languageCard(), installCard(), adbCard(), backupCard(),
     h('p', { class: 'note', style: 'text-align:center; margin-top:24px' },
       t('Änderungen erscheinen sofort auf dem Fernseher. Einstellen per Handy schaltet sich nach 30 Minuten ohne Nutzung aus.')));
   window.scrollTo(0, y);

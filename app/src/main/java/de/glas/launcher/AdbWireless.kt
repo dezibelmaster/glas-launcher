@@ -7,6 +7,7 @@ import java.io.Closeable
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.math.BigInteger
@@ -202,6 +203,7 @@ object AdbWireless {
     private const val VERSION = 0x01000001
     private const val STLS_VERSION = 0x01000000
     private const val MAX_DATA = 1024 * 1024
+    private const val STDIN_CHUNK = 64 * 1024
 
     private class Message(val command: Int, val arg0: Int, val arg1: Int, val data: ByteArray)
 
@@ -242,17 +244,34 @@ object AdbWireless {
         private val output = tls.outputStream
         private var nextId = 1
 
-        /** Runs [command] in the TV's shell and returns its exit code and output. */
-        fun shell(command: String): Pair<Int, String> {
+        /**
+         * Runs [command] in the TV's shell and returns its exit code and output. With [stdin], its
+         * first [length] bytes go to the command's input (for "cmd package install -S <length>").
+         */
+        fun shell(command: String, stdin: InputStream? = null, length: Long = 0, timeout: Int = 15_000): Pair<Int, String> {
+            socket.soTimeout = timeout
+            tls.soTimeout = timeout
             val local = nextId++
             write(output, A_OPEN, local, 0, "shell:$command ; echo $MARK$?\u0000".toByteArray())
             var remote = 0
             val text = ByteArrayOutputStream()
+            var left = if (stdin != null) length else 0L
+            // adbd confirms every piece with OKAY before the next one may follow
+            var waiting = false
+            val buf = ByteArray(STDIN_CHUNK)
             while (true) {
+                if (remote != 0 && left > 0 && !waiting) {
+                    val n = stdin!!.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                    if (n < 0) throw IOException("input cut off")
+                    write(output, A_WRTE, local, remote, buf.copyOf(n))
+                    left -= n
+                    waiting = true
+                    continue
+                }
                 val m = read(input)
                 if (m.arg1 != local) continue
                 when (m.command) {
-                    A_OKAY -> remote = m.arg0
+                    A_OKAY -> { remote = m.arg0; waiting = false }
                     A_WRTE -> { text.write(m.data); write(output, A_OKAY, local, m.arg0) }
                     A_CLSE -> { if (remote != 0) write(output, A_CLSE, local, remote); break }
                 }

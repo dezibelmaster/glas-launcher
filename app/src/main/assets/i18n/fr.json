@@ -610,5 +610,17 @@
  "Koppeln": "Associer",
  "Der Glas Launcher ist gekoppelt, findet das kabellose Debugging aber gerade nicht. Schalte es unter Einstellungen → System → Entwickleroptionen → „Kabelloses Debugging“ wieder ein (der Fernseher muss im WLAN sein) und versuche es noch einmal.": "Glas Launcher est associé, mais ne trouve pas le débogage sans fil pour le moment. Réactivez-le sous Paramètres → Système → Options pour les développeurs → « Débogage sans fil » (le téléviseur doit être en Wi-Fi) et réessayez.",
  "Nicht gekoppelt": "Non associé",
- "Der Glas Launcher ist gekoppelt.": "Glas Launcher est associé."
+ "Der Glas Launcher ist gekoppelt.": "Glas Launcher est associé.",
+ "Apps installieren": "Installer des applis",
+ "APK vom Handy installieren": "Installer un APK depuis le téléphone",
+ "Am Fernseher erscheint danach eine Frage, ob die App installiert werden darf. Beim ersten Mal muss der Glas Launcher dort das Installieren von Apps erlauben.": "La TV demande ensuite si l’appli peut être installée. La première fois, il faut y autoriser Glas Launcher à installer des applis.",
+ "Der Glas Launcher installiert die App über Debugging ohne Nachfrage. Klappt das nicht, fragt der Fernseher.": "Glas Launcher installe l’appli via le débogage sans rien demander. Si cela ne marche pas, la TV pose la question.",
+ "Nur APK-Dateien gehen": "Seuls les fichiers APK sont acceptés",
+ "Wird hochgeladen …": "Envoi …",
+ "Wird installiert …": "Installation …",
+ "Bitte am Fernseher mit der Fernbedienung bestätigen, dass „{0}“ installiert werden darf.": "Veuillez confirmer sur la TV avec la télécommande que « {0} » peut être installé.",
+ "Der Fernseher hat „{0}“ abgelehnt ({1})": "La TV a refusé « {0} » ({1})",
+ "Der Glas Launcher wird aktualisiert. Falls am Fernseher eine Frage erscheint, bitte bestätigen.": "Glas Launcher est en cours de mise à jour. Si la TV pose une question, veuillez confirmer.",
+ "„{0}“ ist installiert.": "« {0} » est installé.",
+ "„{0}“ ist keine gültige APK-Datei": "« {0} » n’est pas un fichier APK valide"
 }

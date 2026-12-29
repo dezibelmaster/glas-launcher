@@ -610,5 +610,17 @@
  "Koppeln": "Koppelen",
  "Der Glas Launcher ist gekoppelt, findet das kabellose Debugging aber gerade nicht. Schalte es unter Einstellungen → System → Entwickleroptionen → „Kabelloses Debugging“ wieder ein (der Fernseher muss im WLAN sein) und versuche es noch einmal.": "Glas Launcher is gekoppeld, maar vindt de draadloze foutopsporing nu niet. Zet deze weer aan onder Instellingen → Systeem → Ontwikkelaarsopties → „Draadloze foutopsporing” (de tv moet op wifi zitten) en probeer het opnieuw.",
  "Nicht gekoppelt": "Niet gekoppeld",
- "Der Glas Launcher ist gekoppelt.": "Glas Launcher is gekoppeld."
+ "Der Glas Launcher ist gekoppelt.": "Glas Launcher is gekoppeld.",
+ "Apps installieren": "Apps installeren",
+ "APK vom Handy installieren": "APK installeren vanaf telefoon",
+ "Am Fernseher erscheint danach eine Frage, ob die App installiert werden darf. Beim ersten Mal muss der Glas Launcher dort das Installieren von Apps erlauben.": "Daarna vraagt de tv of de app geïnstalleerd mag worden. De eerste keer moet Glas Launcher daar apps mogen installeren.",
+ "Der Glas Launcher installiert die App über Debugging ohne Nachfrage. Klappt das nicht, fragt der Fernseher.": "Glas Launcher installeert de app via foutopsporing zonder te vragen. Lukt dat niet, dan vraagt de tv het.",
+ "Nur APK-Dateien gehen": "Alleen APK-bestanden werken",
+ "Wird hochgeladen …": "Uploaden …",
+ "Wird installiert …": "Installeren …",
+ "Bitte am Fernseher mit der Fernbedienung bestätigen, dass „{0}“ installiert werden darf.": "Bevestig op de tv met de afstandsbediening dat ‘{0}’ geïnstalleerd mag worden.",
+ "Der Fernseher hat „{0}“ abgelehnt ({1})": "De tv heeft ‘{0}’ geweigerd ({1})",
+ "Der Glas Launcher wird aktualisiert. Falls am Fernseher eine Frage erscheint, bitte bestätigen.": "Glas Launcher wordt bijgewerkt. Als de tv iets vraagt, bevestig dat dan.",
+ "„{0}“ ist installiert.": "‘{0}’ is geïnstalleerd.",
+ "„{0}“ ist keine gültige APK-Datei": "‘{0}’ is geen geldig APK-bestand"
 }
