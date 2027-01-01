@@ -48,7 +48,17 @@ class HomeRedirectService : AccessibilityService() {
     private val passUntil = HashMap<Int, Long>()
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        val code = event.keyCode
+        val code = KeyRemap.codeOf(event)
+        capture?.let { done ->
+            // Settings waits for a key: take it here, before the TV may use it for itself.
+            // Keys needed to move around (and Back, to cancel) go on to the settings window.
+            if (!KeyRemap.allowed(code)) return false
+            if (event.action == KeyEvent.ACTION_UP) {
+                capture = null
+                main.post { done(code) }
+            }
+            return true
+        }
         if (SystemClock.uptimeMillis() < (passUntil[code] ?: 0L)) return false
         val m = KeyRemap.get(this, code) ?: return false
         when (event.action) {
@@ -86,12 +96,16 @@ class HomeRedirectService : AccessibilityService() {
     private fun act(action: String?, code: Int) {
         if (action == "none") return
         if (action != null) return Actions.run(this, action)
+        if (!KeyRemap.hasNormalJob(code)) return
         passUntil[code] = SystemClock.uptimeMillis() + 3_000
         val app = applicationContext
         Thread { TvShell.run(app, listOf("input keyevent $code"), waitForApproval = 15_000) }.start()
     }
 
     companion object {
+        /** Set by Einstellungen → Tasten neu belegen while it waits for a key. */
+        @Volatile var capture: ((Int) -> Unit)? = null
+
         private const val LONG_MS = 600L
         private const val DOUBLE_MS = 350L
 

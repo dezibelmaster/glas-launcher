@@ -622,5 +622,11 @@
  "Der Fernseher hat „{0}“ abgelehnt ({1})": "The TV refused “{0}” ({1})",
  "Der Glas Launcher wird aktualisiert. Falls am Fernseher eine Frage erscheint, bitte bestätigen.": "Glas Launcher is being updated. If the TV asks a question, please confirm it.",
  "„{0}“ ist installiert.": "“{0}” is installed.",
- "„{0}“ ist keine gültige APK-Datei": "“{0}” is not a valid APK file"
+ "„{0}“ ist keine gültige APK-Datei": "“{0}” is not a valid APK file",
+ "Sondertaste {0}": "Special key {0}",
+ "App-Taste {0}": "App key {0}",
+ "Demo-Taste {0}": "Demo key {0}",
+ "Video-App-Taste {0}": "Video app key {0}",
+ "Tipp: Mit „Home-Taste umleiten“ an werden auch Tasten erkannt, die der Fernseher sonst selbst behandelt (z. B. Netflix oder YouTube).": "Tip: with “Redirect Home button” on, keys the TV otherwise handles itself (e.g. Netflix or YouTube) are recognised too.",
+ "Diese Taste sendet nichts, was der Fernseher erkennt": "This key sends nothing the TV recognises"
 }

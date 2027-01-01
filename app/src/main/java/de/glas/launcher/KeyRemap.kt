@@ -22,6 +22,16 @@ object KeyRemap {
 
     fun allowed(code: Int) = code !in reserved && code != KeyEvent.KEYCODE_UNKNOWN
 
+    /**
+     * The number a key is stored under. App keys of other makers' remotes (YouTube, Netflix, …)
+     * often reach Android as "unknown key"; those are told apart by their scan code, stored negative.
+     */
+    fun codeOf(event: KeyEvent): Int =
+        if (event.keyCode == KeyEvent.KEYCODE_UNKNOWN && event.scanCode > 0) -event.scanCode else event.keyCode
+
+    /** Keys known only by their scan code can't be sent on with their normal job. */
+    fun hasNormalJob(code: Int) = code > 0
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("glas", Context.MODE_PRIVATE)
 
     fun all(ctx: Context): Map<Int, Mapping> {
@@ -46,6 +56,7 @@ object KeyRemap {
 
     /** A readable name for a key, e.g. "Rote Taste" or "Netflix". */
     fun name(code: Int): String = when (code) {
+        in Int.MIN_VALUE..-1 -> tr("Sondertaste {0}", -code)
         KeyEvent.KEYCODE_PROG_RED -> tr("Rote Taste")
         KeyEvent.KEYCODE_PROG_GREEN -> tr("Grüne Taste")
         KeyEvent.KEYCODE_PROG_YELLOW -> tr("Gelbe Taste")
@@ -60,6 +71,11 @@ object KeyRemap {
         KeyEvent.KEYCODE_BOOKMARK -> tr("Lesezeichen")
         KeyEvent.KEYCODE_CAPTIONS -> tr("Untertitel")
         KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_ASSIST, KeyEvent.KEYCODE_VOICE_ASSIST -> tr("Sprachsuche")
+        KeyEvent.KEYCODE_EXPLORER -> tr("Browser")
+        KeyEvent.KEYCODE_ALL_APPS -> tr("Alle Apps")
+        in 288..291 -> tr("App-Taste {0}", code - 287) // KEYCODE_FEATURED_APP_1..4 (Android 13)
+        in 292..295 -> tr("Demo-Taste {0}", code - 291) // KEYCODE_DEMO_APP_1..4
+        in 296..303 -> tr("Video-App-Taste {0}", code - 295) // KEYCODE_VIDEO_APP_1..8
         else -> KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_").replace('_', ' ').lowercase()
             .split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
     }

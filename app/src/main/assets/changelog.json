@@ -1,5 +1,28 @@
 [
  {
+  "version": "2.66",
+  "notes": {
+   "de": [
+    "Tasten neu belegen: Auch App-Tasten von Fernbedienungen anderer Hersteller (YouTube, Netflix, Prime Video …) lassen sich jetzt belegen, selbst wenn der Fernseher sie nicht kennt. Mit „Home-Taste umleiten“ an werden auch Tasten erkannt, die der Fernseher sonst selbst abfängt"
+   ],
+   "en": [
+    "Remap keys: app keys of other makers’ remotes (YouTube, Netflix, Prime Video …) can now be given jobs too, even if the TV doesn’t know them. With “Redirect Home button” on, keys the TV otherwise catches itself are recognised as well"
+   ],
+   "fr": [
+    "Réaffecter les touches : les touches d’applis des télécommandes d’autres marques (YouTube, Netflix, Prime Video …) peuvent maintenant aussi être réaffectées, même si la TV ne les connaît pas. Avec « Rediriger la touche Accueil » activé, les touches que la TV intercepte elle-même sont aussi reconnues"
+   ],
+   "es": [
+    "Reasignar teclas: ahora también se pueden asignar las teclas de apps de mandos de otras marcas (YouTube, Netflix, Prime Video …), aunque la TV no las conozca. Con «Redirigir el botón Inicio» activado también se reconocen teclas que la TV captura por sí misma"
+   ],
+   "it": [
+    "Riassegna tasti: ora si possono assegnare anche i tasti app dei telecomandi di altre marche (YouTube, Netflix, Prime Video …), anche se la TV non li conosce. Con «Reindirizza il tasto Home» attivo vengono riconosciuti anche i tasti che la TV intercetta da sé"
+   ],
+   "nl": [
+    "Toetsen opnieuw toewijzen: ook app-toetsen van afstandsbedieningen van andere merken (YouTube, Netflix, Prime Video …) zijn nu toe te wijzen, zelfs als de tv ze niet kent. Met ‘Home-knop omleiden’ aan worden ook toetsen herkend die de tv anders zelf onderschept"
+   ]
+  }
+ },
+ {
   "version": "2.65",
   "notes": {
    "de": [

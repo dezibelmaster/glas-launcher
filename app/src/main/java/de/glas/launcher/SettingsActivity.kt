@@ -783,17 +783,30 @@ class SettingsActivity : Activity() {
             setPadding(dp(32), dp(28), dp(32), dp(28))
             addView(Ui.text(this@SettingsActivity, 22f).apply { text = tr("Drücke jetzt die Taste") })
             addView(Ui.text(this@SettingsActivity, 14f, color = Ui.MUTED).apply {
-                text = tr("Drücke auf der Fernbedienung die Taste, die eine neue Aufgabe bekommen soll. Zurück bricht ab.")
+                text = tr("Drücke auf der Fernbedienung die Taste, die eine neue Aufgabe bekommen soll. Zurück bricht ab.") +
+                    if (redirectOn()) "" else "\n\n" + tr("Tipp: Mit „Home-Taste umleiten“ an werden auch Tasten erkannt, die der Fernseher sonst selbst behandelt (z. B. Netflix oder YouTube).")
                 setPadding(0, dp(10), 0, 0)
             })
         })
         Ui.styleDialog(dialog, this)
-        dialog.setOnKeyListener { d, code, event ->
+        var taken = false
+        fun take(code: Int) {
+            if (taken) return
+            taken = true
+            dialog.dismiss()
+            when {
+                code == android.view.KeyEvent.KEYCODE_UNKNOWN -> toast(tr("Diese Taste sendet nichts, was der Fernseher erkennt"))
+                !KeyRemap.allowed(code) -> toast(tr("Diese Taste wird zum Bedienen gebraucht und lässt sich nicht neu belegen"))
+                else -> keyMenu(code)
+            }
+        }
+        // With "Home-Taste umleiten" on, the key is caught before the TV can use it for itself
+        HomeRedirectService.capture = { code -> take(code) }
+        dialog.setOnDismissListener { HomeRedirectService.capture = null }
+        dialog.setOnKeyListener { d, _, event ->
             if (event.action != android.view.KeyEvent.ACTION_UP) return@setOnKeyListener true
-            if (code == android.view.KeyEvent.KEYCODE_BACK) { d.dismiss(); return@setOnKeyListener true }
-            d.dismiss()
-            if (!KeyRemap.allowed(code)) toast(tr("Diese Taste wird zum Bedienen gebraucht und lässt sich nicht neu belegen"))
-            else keyMenu(code)
+            if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) { d.dismiss(); return@setOnKeyListener true }
+            take(KeyRemap.codeOf(event))
             true
         }
         dialog.show()

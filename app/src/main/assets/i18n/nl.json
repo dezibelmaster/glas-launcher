@@ -622,5 +622,11 @@
  "Der Fernseher hat „{0}“ abgelehnt ({1})": "De tv heeft ‘{0}’ geweigerd ({1})",
  "Der Glas Launcher wird aktualisiert. Falls am Fernseher eine Frage erscheint, bitte bestätigen.": "Glas Launcher wordt bijgewerkt. Als de tv iets vraagt, bevestig dat dan.",
  "„{0}“ ist installiert.": "‘{0}’ is geïnstalleerd.",
- "„{0}“ ist keine gültige APK-Datei": "‘{0}’ is geen geldig APK-bestand"
+ "„{0}“ ist keine gültige APK-Datei": "‘{0}’ is geen geldig APK-bestand",
+ "Sondertaste {0}": "Speciale toets {0}",
+ "App-Taste {0}": "App-toets {0}",
+ "Demo-Taste {0}": "Demotoets {0}",
+ "Video-App-Taste {0}": "Video-app-toets {0}",
+ "Tipp: Mit „Home-Taste umleiten“ an werden auch Tasten erkannt, die der Fernseher sonst selbst behandelt (z. B. Netflix oder YouTube).": "Tip: met ‘Home-knop omleiden’ aan worden ook toetsen herkend die de tv anders zelf afhandelt (bijv. Netflix of YouTube).",
+ "Diese Taste sendet nichts, was der Fernseher erkennt": "Deze toets stuurt niets wat de tv herkent"
 }
