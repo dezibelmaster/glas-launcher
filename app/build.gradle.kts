@@ -11,8 +11,8 @@ android {
         applicationId = "de.glas.launcher"
         minSdk = 25
         targetSdk = 35
-        versionCode = 68
-        versionName = "2.66"
+        versionCode = 69
+        versionName = "2.67"
     }
 
     // One fixed key for every build, so updates install over earlier versions

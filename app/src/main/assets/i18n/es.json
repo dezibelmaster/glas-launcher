@@ -628,5 +628,11 @@
  "Demo-Taste {0}": "Tecla demo {0}",
  "Video-App-Taste {0}": "Tecla de app de vídeo {0}",
  "Tipp: Mit „Home-Taste umleiten“ an werden auch Tasten erkannt, die der Fernseher sonst selbst behandelt (z. B. Netflix oder YouTube).": "Consejo: con «Redirigir el botón Inicio» activado también se reconocen teclas que la TV gestiona por sí misma (p. ej. Netflix o YouTube).",
- "Diese Taste sendet nichts, was der Fernseher erkennt": "Esta tecla no envía nada que la TV reconozca"
+ "Diese Taste sendet nichts, was der Fernseher erkennt": "Esta tecla no envía nada que la TV reconozca",
+ "Installieren erlauben reparieren": "Reparar el permiso de instalación",
+ "Meldet der Fernseher bei einem App-Update „Aus Sicherheitsgründen … keine unbekannten Apps aus dieser Quelle installieren“, obwohl die App zugelassen ist, setzt das die Erlaubnis über den Debugging-Zugang neu.": "Si la TV dice «Por motivos de seguridad … no se pueden instalar apps desconocidas de esta fuente» al actualizar una app aunque esté permitida, esto vuelve a fijar el permiso mediante el acceso de depuración.",
+ "Alle {0} Apps": "Las {0} apps",
+ "Wähle die App, deren Update der Fernseher blockiert. Der Glas Launcher erlaubt ihr das Installieren über den Debugging-Zugang neu. Danach das Update in der App noch einmal starten.": "Elige la app cuya actualización bloquea la TV. Glas Launcher vuelve a permitirle instalar mediante el acceso de depuración. Después inicia de nuevo la actualización en la app.",
+ "„{0}“ darf wieder Apps installieren": "«{0}» puede volver a instalar apps",
+ "Die Apps dürfen wieder Apps installieren": "Las apps pueden volver a instalar apps"
 }

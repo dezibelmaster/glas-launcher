@@ -628,5 +628,11 @@
  "Demo-Taste {0}": "Demo key {0}",
  "Video-App-Taste {0}": "Video app key {0}",
  "Tipp: Mit „Home-Taste umleiten“ an werden auch Tasten erkannt, die der Fernseher sonst selbst behandelt (z. B. Netflix oder YouTube).": "Tip: with “Redirect Home button” on, keys the TV otherwise handles itself (e.g. Netflix or YouTube) are recognised too.",
- "Diese Taste sendet nichts, was der Fernseher erkennt": "This key sends nothing the TV recognises"
+ "Diese Taste sendet nichts, was der Fernseher erkennt": "This key sends nothing the TV recognises",
+ "Installieren erlauben reparieren": "Repair install permission",
+ "Meldet der Fernseher bei einem App-Update „Aus Sicherheitsgründen … keine unbekannten Apps aus dieser Quelle installieren“, obwohl die App zugelassen ist, setzt das die Erlaubnis über den Debugging-Zugang neu.": "If the TV says “For your security … not allowed to install unknown apps from this source” during an app update although the app is allowed, this sets the permission again through the debugging access.",
+ "Alle {0} Apps": "All {0} apps",
+ "Wähle die App, deren Update der Fernseher blockiert. Der Glas Launcher erlaubt ihr das Installieren über den Debugging-Zugang neu. Danach das Update in der App noch einmal starten.": "Choose the app whose update the TV blocks. Glas Launcher allows it to install again through the debugging access. Then start the update in the app once more.",
+ "„{0}“ darf wieder Apps installieren": "“{0}” may install apps again",
+ "Die Apps dürfen wieder Apps installieren": "The apps may install apps again"
 }

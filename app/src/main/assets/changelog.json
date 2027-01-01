@@ -1,5 +1,28 @@
 [
  {
+  "version": "2.67",
+  "notes": {
+   "de": [
+    "Einstellungen → Updates → „Installieren erlauben reparieren“: Blockiert der Fernseher das Update einer App mit „Aus Sicherheitsgründen … keine unbekannten Apps aus dieser Quelle“, obwohl sie zugelassen ist, setzt der Glas Launcher die Erlaubnis über den Debugging-Zugang neu"
+   ],
+   "en": [
+    "Settings → Updates → “Repair install permission”: if the TV blocks an app’s update with “For your security … unknown apps from this source” although it is allowed, Glas Launcher sets the permission again through the debugging access"
+   ],
+   "fr": [
+    "Réglages → Mises à jour → « Réparer l’autorisation d’installer » : si la TV bloque la mise à jour d’une appli avec « Pour des raisons de sécurité … applis inconnues de cette source » alors qu’elle est autorisée, Glas Launcher redéfinit l’autorisation via l’accès de débogage"
+   ],
+   "es": [
+    "Ajustes → Actualizaciones → «Reparar el permiso de instalación»: si la TV bloquea la actualización de una app con «Por motivos de seguridad … apps desconocidas de esta fuente» aunque esté permitida, Glas Launcher vuelve a fijar el permiso mediante el acceso de depuración"
+   ],
+   "it": [
+    "Impostazioni → Aggiornamenti → «Ripara il permesso di installazione»: se la TV blocca l’aggiornamento di un’app con «Per motivi di sicurezza … app sconosciute da questa origine» anche se è consentita, Glas Launcher reimposta il permesso tramite l’accesso di debug"
+   ],
+   "nl": [
+    "Instellingen → Updates → ‘Installatierecht herstellen’: blokkeert de tv de update van een app met ‘Om veiligheidsredenen … onbekende apps van deze bron’ terwijl die is toegestaan, dan zet Glas Launcher de toestemming opnieuw via de foutopsporingstoegang"
+   ]
+  }
+ },
+ {
   "version": "2.66",
   "notes": {
    "de": [

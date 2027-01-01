@@ -628,5 +628,11 @@
  "Demo-Taste {0}": "Demotoets {0}",
  "Video-App-Taste {0}": "Video-app-toets {0}",
  "Tipp: Mit „Home-Taste umleiten“ an werden auch Tasten erkannt, die der Fernseher sonst selbst behandelt (z. B. Netflix oder YouTube).": "Tip: met ‘Home-knop omleiden’ aan worden ook toetsen herkend die de tv anders zelf afhandelt (bijv. Netflix of YouTube).",
- "Diese Taste sendet nichts, was der Fernseher erkennt": "Deze toets stuurt niets wat de tv herkent"
+ "Diese Taste sendet nichts, was der Fernseher erkennt": "Deze toets stuurt niets wat de tv herkent",
+ "Installieren erlauben reparieren": "Installatierecht herstellen",
+ "Meldet der Fernseher bei einem App-Update „Aus Sicherheitsgründen … keine unbekannten Apps aus dieser Quelle installieren“, obwohl die App zugelassen ist, setzt das die Erlaubnis über den Debugging-Zugang neu.": "Meldt de tv bij een app-update ‘Om veiligheidsredenen … geen onbekende apps van deze bron installeren’ terwijl de app is toegestaan, dan zet dit de toestemming opnieuw via de foutopsporingstoegang.",
+ "Alle {0} Apps": "Alle {0} apps",
+ "Wähle die App, deren Update der Fernseher blockiert. Der Glas Launcher erlaubt ihr das Installieren über den Debugging-Zugang neu. Danach das Update in der App noch einmal starten.": "Kies de app waarvan de tv de update blokkeert. Glas Launcher staat installeren opnieuw toe via de foutopsporingstoegang. Start daarna de update in de app nog een keer.",
+ "„{0}“ darf wieder Apps installieren": "‘{0}’ mag weer apps installeren",
+ "Die Apps dürfen wieder Apps installieren": "De apps mogen weer apps installeren"
 }

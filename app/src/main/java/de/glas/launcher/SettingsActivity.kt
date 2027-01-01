@@ -215,6 +215,10 @@ class SettingsActivity : Activity() {
         row(tr("Update-Quelle (GitHub)"), prefs.updateRepo) { chooseUpdateRepo() }
         row(tr("Jetzt nach Updates suchen")) { checkUpdate() }
         note(tr("Ist eine Quelle festgelegt, sucht Glas Launcher einmal am Tag nach einer neuen Version und zeigt einen Hinweis."))
+        if (Build.VERSION.SDK_INT >= 26) {
+            row(tr("Installieren erlauben reparieren")) { withPin { chooseInstallRepair() } }
+            note(tr("Meldet der Fernseher bei einem App-Update „Aus Sicherheitsgründen … keine unbekannten Apps aus dieser Quelle installieren“, obwohl die App zugelassen ist, setzt das die Erlaubnis über den Debugging-Zugang neu."))
+        }
 
         section(tr("Fernseher"))
         row(tr("Fernseher-Einstellungen")) { open(Intent(Settings.ACTION_SETTINGS)) }
@@ -679,6 +683,53 @@ class SettingsActivity : Activity() {
         GlassMenu.Item(tr("Verstanden")) {},
     ), footer = tr("Der Glas Launcher ist gekoppelt, findet das kabellose Debugging aber gerade nicht. Schalte es unter Einstellungen → System → Entwickleroptionen → „Kabelloses Debugging“ wieder ein (der Fernseher muss im WLAN sein) und versuche es noch einmal."))
 
+    /** What a command through the debugging access came to, with help if debugging isn't ready. */
+    private fun showShellResult(result: GoogleTv.Result, done: String) {
+        when (result) {
+            GoogleTv.Result.Done -> toast(done)
+            GoogleTv.Result.NoDebugging -> GlassMenu.show(this, tr("Debugging ist aus"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
+                footer = tr("Schalte unter Einstellungen → System → Entwickleroptionen das USB-Debugging ein (wie für Bugjaeger) und versuche es dann noch einmal."))
+            GoogleTv.Result.PortClosed -> pairingHelp(tr("Das Debugging ist an, aber der Fernseher nimmt auf Port 5555 keine Verbindung an. Er bietet es nur als kabelloses Debugging mit Kopplungscode an."))
+            GoogleTv.Result.WirelessOff -> wirelessOffHelp()
+            GoogleTv.Result.NotAllowed -> GlassMenu.show(this, tr("Nicht bestätigt"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
+                footer = tr("Der Fernseher fragt beim ersten Mal „USB-Debugging zulassen?“. Wähle „Immer zulassen“ und „Zulassen“ und versuche es dann noch einmal."))
+            is GoogleTv.Result.Failed -> toast(tr("Das hat nicht geklappt ({0})", result.reason))
+        }
+    }
+
+    /** Apps that may install apps (their own updates), the Glas Launcher first. */
+    private fun installerApps(): List<Pair<String, String>> {
+        val pm = packageManager
+        fun mayInstall(pkg: String) = runCatching {
+            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS).requestedPermissions
+                ?.contains(android.Manifest.permission.REQUEST_INSTALL_PACKAGES) == true
+        }.getOrDefault(false)
+        val others = Apps.installed(this).distinctBy { it.pkg }.filter { mayInstall(it.pkg) }.map { it.pkg to it.label }
+        return listOf(packageName to "Glas Launcher") + others
+    }
+
+    private fun chooseInstallRepair() {
+        val apps = installerApps()
+        val items = apps.map { (pkg, label) -> GlassMenu.Item(label) { repairInstall(listOf(pkg), label) } } +
+            GlassMenu.Item(tr("Alle {0} Apps", apps.size)) { repairInstall(apps.map { it.first }, null) }
+        GlassMenu.show(this, tr("Installieren erlauben reparieren"), items,
+            footer = tr("Wähle die App, deren Update der Fernseher blockiert. Der Glas Launcher erlaubt ihr das Installieren über den Debugging-Zugang neu. Danach das Update in der App noch einmal starten."))
+    }
+
+    private fun repairInstall(packages: List<String>, label: String?) {
+        toast(tr("Einen Moment …"))
+        // The same user as the launcher; some TVs keep apps in another profile
+        val user = android.os.Process.myUid() / 100_000
+        val commands = packages.map { "appops set --user $user $it REQUEST_INSTALL_PACKAGES allow" }
+        Thread {
+            val result = TvShell.run(this, commands)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                showShellResult(result, if (label != null) tr("„{0}“ darf wieder Apps installieren", label) else tr("Die Apps dürfen wieder Apps installieren"))
+            }
+        }.start()
+    }
+
     private fun switchGoogleTv() = withPin {
         val on = GoogleTv.isOn(this)
         GlassMenu.show(this, tr("Google-TV-Oberfläche"), listOf(
@@ -688,16 +739,7 @@ class SettingsActivity : Activity() {
                     val result = GoogleTv.switch(this, !on)
                     runOnUiThread {
                         if (isDestroyed) return@runOnUiThread
-                        when (result) {
-                            GoogleTv.Result.Done -> toast(if (on) tr("Google-TV-Oberfläche ist aus") else tr("Google-TV-Oberfläche ist wieder an"))
-                            GoogleTv.Result.NoDebugging -> GlassMenu.show(this, tr("Debugging ist aus"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
-                                footer = tr("Schalte unter Einstellungen → System → Entwickleroptionen das USB-Debugging ein (wie für Bugjaeger) und versuche es dann noch einmal."))
-                            GoogleTv.Result.PortClosed -> pairingHelp(tr("Das Debugging ist an, aber der Fernseher nimmt auf Port 5555 keine Verbindung an. Er bietet es nur als kabelloses Debugging mit Kopplungscode an."))
-                            GoogleTv.Result.WirelessOff -> wirelessOffHelp()
-                            GoogleTv.Result.NotAllowed -> GlassMenu.show(this, tr("Nicht bestätigt"), listOf(GlassMenu.Item(tr("Verstanden")) {}),
-                                footer = tr("Der Fernseher fragt beim ersten Mal „USB-Debugging zulassen?“. Wähle „Immer zulassen“ und „Zulassen“ und versuche es dann noch einmal."))
-                            is GoogleTv.Result.Failed -> toast(tr("Das hat nicht geklappt ({0})", result.reason))
-                        }
+                        showShellResult(result, if (on) tr("Google-TV-Oberfläche ist aus") else tr("Google-TV-Oberfläche ist wieder an"))
                         render()
                     }
                 }.start()
